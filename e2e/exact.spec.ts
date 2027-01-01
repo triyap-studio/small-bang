@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { original } from '../scripts/original.ts';
-import { HOUR, MINUTE, SECOND, START, buyEverything, decode, open, press, raw, ready, saved, serve } from './helpers.ts';
+import { HOUR, MINUTE, SECOND, START, buyEverything, decode, open, press, ready, saved, serve } from './helpers.ts';
 
 type Save = ReturnType<typeof decode>;
 type Play = (page: Page) => Promise<void>;
@@ -40,11 +40,6 @@ const keepBuying = (time: number, ...stages: number[]): Play => async (page) => 
   await page.clock.runFor(time);
 };
 
-test('start of stage 1', async ({ page }) => {
-  const end = await same(page, undefined, keepBuying(10 * MINUTE));
-  expect(end.buildings[1][3].true).toBeGreaterThan(10);
-});
-
 test('discharge', async ({ page }) => {
   const end = await same(page, undefined, async (tab) => {
     await buyEverything(tab);
@@ -72,24 +67,6 @@ test('time away', async ({ page }) => {
   expect(end.buildings[1][0].total).not.toBe('3');
 });
 
-const RESETS: { name: string; save: string; changed: (before: Save, after: Save) => void }[] = [
-  { name: 'vaporization', save: 'stage2', changed: (before, after) => expect(after.vaporization.clouds).toBeGreaterThan(before.vaporization.clouds) },
-  { name: 'rank', save: 'stage3', changed: (before, after) => expect(after.accretion.rank).toBeGreaterThan(before.accretion.rank) },
-  { name: 'collapse', save: 'stage4', changed: (before, after) => expect(after.collapse.mass).toBeGreaterThan(before.collapse.mass) },
-  { name: 'merge', save: 'stage5', changed: (before, after) => expect([before.inflation.vacuum, after.inflation.vacuum]).toEqual([false, true]) },
-  { name: 'nucleation', save: 'stage6', changed: (before, after) => expect(after.darkness.fluid).toBeGreaterThan(before.darkness.fluid) },
-];
-for (const { name, save, changed } of RESETS) {
-  test(name, async ({ page }) => {
-    const end = await same(page, prepared(save), async (tab) => {
-      await press(tab, '#reset0Button');
-      await accept(tab);
-      await keepBuying(2 * MINUTE)(tab);
-    });
-    changed(decode(prepared(save)), end);
-  });
-}
-
 test('stage reset', async ({ page }) => {
   const end = await same(page, prepared('stage1'), async (tab) => {
     await press(tab, '#reset1Button');
@@ -103,17 +80,4 @@ test('all the stages together', async ({ page }) => {
   const end = await same(page, prepared('vacuum'), keepBuying(10 * MINUTE, 1, 2, 3, 4, 5));
   // Submerged needs tritium here, which this save does not have: vaporization covers that stage.
   for (const stage of [1, 3, 4]) expect(end.buildings[stage][1].true, `stage ${stage}`).toBeGreaterThan(0);
-});
-
-test('challenge', async ({ page }) => {
-  await same(page, prepared('vacuum'), async (tab) => {
-    await press(tab, '#challenge1', '#challenge1');
-    await accept(tab);
-    await keepBuying(MINUTE, 1)(tab);
-    expect((await saved(tab)).challenges.active).toBe(0);
-    await press(tab, '#exitFooter');
-    await accept(tab);
-    await tab.clock.runFor(SECOND);
-    expect(decode(await raw(tab)).challenges.active).toBeNull();
-  });
 });

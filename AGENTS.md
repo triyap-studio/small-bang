@@ -8,6 +8,8 @@ Fundamental by awWhy, shown differently. Design in `docs/superpowers/specs/`, pl
 - Our code never calls `Math.random`: it would shift the numbers the game draws. Use `crypto.getRandomValues`.
 - The screen reads the game and calls the same functions as the original buttons. The state changes first, the animation follows.
 - `pnpm check && pnpm lint && pnpm test` before each commit, `pnpm e2e` before a pull request. Browser tests always muted.
+- Browser tests are slow: only for what is critical (same rules as the original, a game never lost, no code run from a save). The rest goes in
+  `test/`.
 - One branch, one pull request. Never push to `main` or `live`, never `--force`, never merge your own pull request unless the user asks.
 - This repository is public: no secret, mail or server address in it. No mail, save, pass or cookie in the logs.
 - The server keeps of a player only their Triyap identifier, nickname and game.

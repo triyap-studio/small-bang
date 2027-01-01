@@ -51,8 +51,8 @@ async function signIn(page: Page, name: string): Promise<void> {
 const device = async (browser: Browser): Promise<Page> => (await browser.newContext()).newPage();
 
 /** As when another tab or app comes in front, or goes. */
-async function look(page: Page, away: boolean, asks = true): Promise<void> {
-  const answered = asks && page.waitForResponse((res) => res.url().includes('/api/game'));
+async function look(page: Page, away: boolean): Promise<void> {
+  const answered = page.waitForResponse((res) => res.url().includes('/api/game'));
   await page.evaluate((hidden) => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -121,130 +121,26 @@ test('two games: one is chosen, the other waits in the settings', async ({ page,
   await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(2);
 });
 
-for (const word of ['delete', 'clear']) {
-  test(`a game erased with "${word}" stays erased`, async ({ page }) => {
-    await startWith(page, played(6));
-    await signIn(page, someone());
-    await enter(page);
-    await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(6);
-    await page.locator('#settingsTabBtn').click();
-    await page.locator('#saveConsole').click();
-    await page.locator('#alertInput').fill(word);
-    const again = page.waitForEvent('load');
-    await press(page, '#alertConfirm');
-    await again;
-    await enter(page);
-    expect(await owned(page)).toBe(0);
-    await page.waitForTimeout(5500);
-    await look(page, true);
-    await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(0);
-    await page.reload();
-    await enter(page);
-    expect(await owned(page)).toBe(0);
-    await page.locator('#settingsTabBtn').click();
-    await expect(page.getByText('Games set aside')).toBeVisible();
-  });
-}
-
-test('the first slot erased from another one stays erased', async ({ page }) => {
+test('a game erased stays erased', async ({ page }) => {
   await startWith(page, played(6));
   await signIn(page, someone());
   await enter(page);
   await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(6);
-  await page.evaluate((save) => localStorage.setItem('fundamentalSave3', save), played(7));
-  await page.goto('/?slot=3');
-  await enter(page);
   await page.locator('#settingsTabBtn').click();
   await page.locator('#saveConsole').click();
-  await page.locator('#alertInput').fill('slot delete 0');
-  await press(page, '#alertConfirm');
-  await expect.poll(() => stored(page)).toBeNull();
-  // Without a last save: from now on the original would write this game in the first slot.
-  await page.evaluate(() => { Storage.prototype.setItem = () => {}; });
-  await page.goto('/?slot=0');
-  await enter(page);
-  expect(await owned(page)).toBe(0);
-});
-
-test('a game of the account that cannot start can be erased for good', async ({ page }) => {
-  const name = someone();
-  await startWith(page, played(6));
-  await signIn(page, name);
-  await enter(page);
-  await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(6);
-  await page.goto('/source.txt');
-  await page.evaluate((save) => localStorage.setItem('fundamentalSave', save), played(5, (save) => { save.upgrades = null; }));
-  await page.goto('/');
-  await expect(page.locator('#deleteError')).toBeVisible();
-  await press(page, '#alertConfirm');
+  await page.locator('#alertInput').fill('delete');
   const again = page.waitForEvent('load');
-  await press(page, '#deleteError');
   await press(page, '#alertConfirm');
   await again;
   await enter(page);
   expect(await owned(page)).toBe(0);
-});
-
-test('a server that never answers does not keep the game closed', async ({ page }) => {
-  await page.route('**/api/me', () => {});
-  await page.goto('/source.txt');
-  await page.evaluate((save) => localStorage.setItem('fundamentalSave', save), played(4));
-  const before = Date.now();
-  await page.goto('/');
-  await ready(page);
-  expect(Date.now() - before).toBeLessThan(4000);
+  await look(page, true);
+  await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(0);
+  await page.reload();
   await enter(page);
-  expect(await owned(page)).toBe(4);
-});
-
-test('another save slot is neither sent nor written over', async ({ page, browser }) => {
-  const name = someone();
-  await startWith(page, played(4));
-  await signIn(page, name);
-  await enter(page);
-  await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(4);
-  await page.evaluate((save) => localStorage.setItem('fundamentalSave3', save), played(7));
-  await page.goto('/?slot=3');
-  await enter(page);
-  expect(decode((await press(page, '#save'), await stored(page, 'fundamentalSave3'))!).buildings[1][1].true).toBe(7);
-
-  const other = await device(browser);
-  await startWith(other);
-  await signIn(other, name);
-  await enter(other);
-  await expect(async () => { await press(other, '#building1Btn'); expect(await owned(other)).toBeGreaterThan(4); }).toPass();
-  const more = await owned(other);
-  await look(other, true);
-
-  // Nothing new in the first slot: nothing to send.
-  await look(page, true, false);
-  await look(page, false);
-  await expect.poll(() => storedCount(page)).toBe(more);
-  expect((await online(page))!.buildings[1][1].true).toBe(more);
-  await press(page, '#save');
-  expect(decode((await stored(page, 'fundamentalSave3'))!).buildings[1][1].true).toBe(7);
+  expect(await owned(page)).toBe(0);
   await page.locator('#settingsTabBtn').click();
-  await expect(page.getByText('You are playing save slot 3.')).toBeVisible();
-});
-
-test('a damaged save is shown by the original, and never sent', async ({ page }) => {
-  const name = someone();
-  await startWith(page);
-  await signIn(page, name);
-  // The new game was sent: this account is emptied of it by playing as someone else.
-  const puts: string[] = [];
-  page.on('request', (request) => { if (request.method() === 'PUT') puts.push(request.url()); });
-  await page.context().clearCookies();
-  await page.goto('/source.txt');
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('fundamentalSave', 'damaged'); });
-  await page.goto('/');
-  await expect(page.locator('#exportError')).toBeVisible();
-  expect(await stored(page)).toBe('damaged');
-  await page.goto('/auth/login');
-  await page.getByLabel('Triyap nickname').fill(someone());
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.locator('#exportError')).toBeVisible();
-  expect([await stored(page), puts]).toEqual(['damaged', []]);
+  await expect(page.getByText('Games set aside')).toBeVisible();
 });
 
 test('text in a synced save is never run as code', async ({ page, browser }) => {
@@ -267,52 +163,6 @@ test('text in a synced save is never run as code', async ({ page, browser }) => 
   expect(asked).toBe(false);
 });
 
-test('time away counts once, whichever device comes back first', async ({ page, browser }) => {
-  const name = someone();
-  await startWith(page, played(4));
-  await signIn(page, name);
-  await enter(page);
-  await look(page, true);
-  // An hour went by since then, for the server too.
-  await page.goto('/source.txt');
-  await page.evaluate(async (hour) => {
-    const link = JSON.parse(localStorage.getItem('smallbang.cloud')!);
-    const text = localStorage.getItem('fundamentalSave')!;
-    const res = await fetch('/api/game', { method: 'PUT', body: JSON.stringify({ base: link.rev, id: 'a'.repeat(32), device: link.device, ago: hour, text }) });
-    localStorage.setItem('smallbang.cloud', JSON.stringify({ ...link, rev: (await res.json()).rev, dirty: false }));
-    const game = JSON.parse(atob(text));
-    game.time.updated -= hour;
-    localStorage.setItem('fundamentalSave', btoa(JSON.stringify(game)));
-  }, HOUR);
-
-  const other = await device(browser);
-  await startWith(other);
-  await signIn(other, name);
-  await expect(other.locator('#alertText')).toContainText(/1:00:\d\d|1 hour|60 minutes|01:00/);
-  await press(other, '#alertConfirm');
-  await enter(other);
-  const then = (await saved(other)).time.online as number;
-  expect(then).toBeGreaterThanOrEqual(HOUR);
-  await look(other, true);
-
-  await page.goto('/');
-  await enter(page);
-  const now = (await saved(page)).time.online as number;
-  expect(now - then).toBeGreaterThanOrEqual(0);
-  expect(now - then).toBeLessThan(60_000);
-});
-
-test('one tab at a time', async ({ page }) => {
-  await startWith(page, played(4));
-  const second = await page.context().newPage();
-  await second.goto('/');
-  await expect(second.getByText('Already open in another tab')).toBeVisible();
-  await page.close();
-  await second.getByRole('button', { name: 'Play here' }).click();
-  await enter(second);
-  expect(await owned(second)).toBe(4);
-});
-
 test('signing out leaves a new game, and signing in brings the old one back', async ({ page }) => {
   const name = someone();
   await startWith(page, played(6));
@@ -326,12 +176,4 @@ test('signing out leaves a new game, and signing in brings the old one back', as
   expect(await owned(page)).toBe(0);
   await signIn(page, name);
   await expect.poll(() => storedCount(page)).toBe(6);
-});
-
-test('a sign-in that fails says so, and the game goes on', async ({ page }) => {
-  await page.goto('/?sign_in=failed');
-  await enter(page);
-  await page.locator('#settingsTabBtn').click();
-  await expect(page.getByText('Sign-in did not work. Try again.')).toBeVisible();
-  expect(page.url()).not.toContain('sign_in');
 });

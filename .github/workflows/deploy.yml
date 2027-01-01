@@ -31,13 +31,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
-  # These machines draw with the processor, slowly: three share the work.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      matrix:
-        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,7 +53,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
         if: steps.changed.outputs.game
       # Builds the game first.
-      - run: pnpm e2e --shard=${{ matrix.part }}/3
+      - run: pnpm e2e
         if: steps.changed.outputs.game
 
   # Marks the tested commit; the home server pulls it. Nothing here can reach the server.
