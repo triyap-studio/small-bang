@@ -2,7 +2,7 @@
 
 export type Kind = 'upgrades' | 'researchesExtra' | 'researches' | 'ASR';
 /** What an upgrade improves. */
-export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'all';
+export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'dust' | 'planetesimal' | 'protoplanet' | 'satellite' | 'rank' | 'all';
 /** One thing to buy, as the game knows it. */
 export interface Item {
   kind: Kind;
@@ -113,8 +113,10 @@ export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state }
 
 /** `key` stays the same when the title changes. */
 export interface Group { key: Kind | 'owned'; title: string; lines: Line[] }
-/** `away` go last, under "Owned". It is not always what is owned: nothing moves while the pointer may be on a line. */
-export function arrange(all: Line[], away: ReadonlySet<string>, titles: Titles = TITLES): Group[] {
+/** Only the `known` lines: one that has just been unlocked would push the others down.
+ * `away` go last, under "Owned". It is not always what is owned: nothing moves while the pointer may be on a line. */
+export function arrange(all: Line[], away: ReadonlySet<string>, titles: Titles = TITLES, known: ReadonlySet<string> | null = null): Group[] {
+  if (known) all = all.filter(({ id }) => known.has(id));
   const kinds = (Object.keys(titles) as Kind[]).map((key): Group => ({ key, title: titles[key], lines: all.filter(({ id, kind }) => kind === key && !away.has(id)) }));
   return [...kinds, { key: 'owned' as const, title: 'Owned', lines: all.filter(({ id }) => away.has(id)) }].filter((group) => group.lines.length > 0);
 }

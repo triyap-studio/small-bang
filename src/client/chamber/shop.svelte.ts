@@ -3,15 +3,16 @@ import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
+import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
 import { arrange, hint, lines, owned, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
-  stage: 1 | 2;
+  stage: 1 | 2 | 3;
   /** What pays for it. */
   money: number;
-  currency: 'Energy' | 'Drops';
+  currency: 'Energy' | 'Drops' | 'Mass';
   hint: string;
   titles: Titles;
   lines: Line[];
@@ -68,10 +69,10 @@ function readMicroworld(): Seen {
 }
 
 /** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */
-function grown(kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, counts = player[kind][2]![index]!): [string, string | null] {
-  const level = player[kind][2]![index]!;
-  const write = (at: number): string => format(boost(at), { padding: true });
-  return [write(counts), level < global[`${kind}Info`][2]!.max[index]! ? write(level + 1) : null];
+function grown(stage: 2 | 3, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
+  const level = player[kind][stage]![index]!;
+  const write = (at: number): string => format(boost(at), { padding });
+  return [write(counts), level < global[`${kind}Info`][stage]!.max[index]! ? write(level + 1) : null];
 }
 function readSubmerged(): Seen {
   const structures = player.buildings[2];
@@ -94,9 +95,9 @@ function readSubmerged(): Seen {
       puddles: format(weaker ? 1.6 : 2),
       drop: format(1.04),
       spread: format(calculateEffects.S2Upgrade1(), { padding: true }),
-      tension: grown('researches', 2, (level) => calculateEffects.S2Upgrade3(calculateEffects.S2Upgrade3_power(level))),
-      stress: grown('researches', 3, (level) => calculateEffects.S2Upgrade4(calculateEffects.S2Upgrade4_power(level))),
-      rain: grown('researchesExtra', 1, (level) => calculateEffects.S2Extra1(level), raining),
+      tension: grown(2, 'researches', 2, (level) => calculateEffects.S2Upgrade3(calculateEffects.S2Upgrade3_power(level))),
+      stress: grown(2, 'researches', 3, (level) => calculateEffects.S2Upgrade4(calculateEffects.S2Upgrade4_power(level))),
+      rain: grown(2, 'researchesExtra', 1, (level) => calculateEffects.S2Extra1(level), { counts: raining }),
       storm: format(calculateEffects.S2Extra2(calculateEffects.S2Extra1(raining), 1), { padding: true }),
       ponds: added(3, 1 + more!), lakes: added(4, 1 + moreLakes!), seas: added(5, 1 + moreSeas!),
       morePonds: added(3, 1), moreLakes: added(4, 1),
@@ -105,7 +106,46 @@ function readSubmerged(): Seen {
   };
   return { stage: 2, money: drops, currency: 'Drops', hint: waterHint(facts), titles: waterTitles(facts), lines: waterLines(facts) };
 }
-const read = (): Seen => player.stage.active === 2 ? readSubmerged() : readMicroworld();
+
+/** The game does not name a structure before its upgrade. Its own description knows when. */
+const autoKnown = (next: string | null): string | null | undefined => next !== null && !global.ASRInfo.effectText().includes(`make ${next} `) ? undefined : next;
+function readAccretion(): Seen {
+  const structures = player.buildings[3];
+  const upgrades = player.upgrades[3]!;
+  const mass = structures[0].current.toNumber();
+  const { rank } = player.accretion;
+  const satellites = Number(global.buildingsInfo.producing[3]![4]);
+  const each = global.buildingsInfo.increaseStart[3]![4]!;
+  const facts = {
+    mass, rank,
+    max: isMax(),
+    // From the second level of that milestone, Ranks come by themselves and reset nothing.
+    loses: rank < global.accretionInfo.maxRank && player.strangeness[3]![4]! < 2,
+    planetesimal: structures[2].trueTotal.moreThan(0),
+    field: upgrades[4] === 1,
+    equilibrium: player.strangeness[3]![2]! >= 3,
+    items: items(3),
+    numbers: {
+      dust: grown(3, 'researches', 1, (level) => calculateEffects.S3Upgrade0() + (level - player.researches[3]![1]!) / 100, { padding: false }),
+      planetesimal: grown(3, 'researches', 4, (level) => calculateEffects.S3Upgrade3() + (level - player.researches[3]![4]!) / 200, { padding: false }),
+      protoplanet: format(1.02),
+      gas: grown(3, 'researchesExtra', 3, (level) => calculateEffects.S3Upgrade1(calculateEffects.S3Upgrade1_power(level))),
+      magma: grown(3, 'researches', 7, (level) => 2 * 1.5 ** level, { padding: false }),
+      pebbles: grown(3, 'researches', 8, (level) => 8 * 2 ** level, { padding: false }),
+      gravity: grown(3, 'researches', 6, (level) => calculateEffects.S3Research6(level)),
+      rank: grown(3, 'researchesExtra', 1, (level) => calculateEffects.S3Extra1(level) ** global.accretionInfo.effective),
+      boost: format(1.11),
+      satellitePrice: [format(each / 2), format(each)] as [string, string],
+      satellites: [format(satellites, { padding: true }), upgrades[12] === 1 ? null : format(satellites * (1.14 / 1.1) ** structures[4].true, { padding: true })] as [string, string | null],
+      auto: autoKnown(auto(3)),
+    },
+  };
+  return { stage: 3, money: mass, currency: 'Mass', hint: dustHint(facts), titles: dustTitles(facts), lines: dustLines(facts) };
+}
+const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion };
+const read = (): Seen => (READ[player.stage.active] ?? readMicroworld)();
+
+const names = (lines: Line[]): Set<string> => new Set(lines.map(({ id }) => id));
 
 /** The upgrades of the stage on screen, bought only through the game's own function. */
 export class Shop {
@@ -118,11 +158,13 @@ export class Shop {
   busy = false;
   /** The lines under "Owned": those that are, unless one was bought or lost while the pointer may be on the list. */
   #away = $state.raw<ReadonlySet<string>>(owned(this.seen.lines));
+  /** The lines that are there. New ones wait too, unless the player just unlocked them from the list. */
+  #known = $state.raw<ReadonlySet<string>>(names(this.seen.lines));
   /** What a narrow screen shows. */
   view = $state<'structures' | 'upgrades'>('structures');
   /** The game's own list would be shown too. */
   shown = $state(false);
-  readonly groups: Group[] = $derived(arrange(this.seen.lines, this.#away, this.#titles));
+  readonly groups: Group[] = $derived(arrange(this.seen.lines, this.#away, this.#titles, this.#known));
   readonly ready = $derived(this.seen.lines.filter(({ state }) => state === 'ready').length);
   #bought: (affects: Affects) => void;
 
@@ -138,6 +180,7 @@ export class Shop {
   buy({ kind, index, affects }: Line): void {
     if (!this.shown || this.seen.stage !== player.stage.active || !buyUpgrades(index, this.seen.stage, kind)) return;
     this.update();
+    this.#know();
     this.#bought(affects);
   }
 
@@ -150,8 +193,14 @@ export class Shop {
   #tidy(): void {
     this.hint = this.seen.hint;
     this.#titles = this.seen.titles;
+    this.#know();
     const now = owned(this.seen.lines);
     if (now.size !== this.#away.size || [...now].some((id) => !this.#away.has(id))) this.#away = now;
+  }
+
+  #know(): void {
+    const now = names(this.seen.lines);
+    if (now.size !== this.#known.size || [...now].some((id) => !this.#known.has(id))) this.#known = now;
   }
 
   /** The game's own description, with its numbers of now. */
