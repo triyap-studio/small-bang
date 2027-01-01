@@ -4,3 +4,9 @@ node_modules/
 eslintconifg.txt
 Code.js.map
 Code.js
+dist/
+data/
+.original/
+test-results/
+.superpowers/
+.env

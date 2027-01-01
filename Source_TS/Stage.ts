@@ -6,6 +6,7 @@ import { cloneBeforeReset, loadFromClone, reset, resetDarkness, resetStage, rese
 import { Confirm, Notify, enterQuantum, enterUltravoid, errorNotify, globalSave, specialHTML } from './Special';
 import type { calculateEffectsType } from './Types';
 import { format, numbersUpdate, stageUpdate, switchTab, visualUpdate } from './Update';
+import { gameSpeed } from './Speed';
 
 /** Normal game tick, everything calculated in milliseconds */
 export const timeUpdate = (tick: number, timeWarp: null | number = null) => {
@@ -14,18 +15,21 @@ export const timeUpdate = (tick: number, timeWarp: null | number = null) => {
         timeWarp -= tick;
     } else {
         const currentTime = Date.now();
-        const passedTime = currentTime - time.updated;
+        const realTime = currentTime - time.updated;
+        //Development only, a real absence stays at x1; DEV_SPEED is false in the public build
+        const passedTime = DEV_SPEED && realTime <= tick * 600 ? realTime * gameSpeed.value : realTime;
         time.updated = currentTime;
         time.export[0] += passedTime;
-        global.lastSave += passedTime;
+        global.lastSave += realTime;
         timeWarp = time.excess + passedTime;
         if (timeWarp < tick) {
             time.excess = timeWarp;
             return;
         }
         time.excess = 0; //Must be before potential warp
-        if (timeWarp > tick * 600) { return void simulateOffline(timeWarp, globalSave.toggles[9] || (timeWarp < 600_000 && !globalSave.developerMode)); }
+        if ((DEV_SPEED ? realTime : timeWarp) > tick * 600) { return void simulateOffline(timeWarp, globalSave.toggles[9] || (timeWarp < 600_000 && !globalSave.developerMode)); }
         time.online += timeWarp - timeWarp % 20;
+        if (DEV_SPEED) { tick = Math.max(tick, timeWarp / Math.min(50 * Math.max(realTime / 20, 1), 600)); } //At most 50 steps for every 20ms of real time
         timeWarp -= tick;
     }
     const { auto, buildings: autoBuy } = player.toggles;

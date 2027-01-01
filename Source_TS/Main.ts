@@ -2443,7 +2443,7 @@ try { //Start everything
     } else { pauseGame(false); }
     getId('loading').remove();
     getQuery('main').style.display = '';
-    document.title = `Fundamental ${playerStart.version}`;
+    document.title = 'Small Bang';
     setURLData('slot', `${globalSave.slot}`);
     if (settingsChanged) { saveGlobalSettings(); }
     specialHTML.cache.idMap.clear();

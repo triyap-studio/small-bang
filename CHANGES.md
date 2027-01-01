@@ -1,0 +1,13 @@
+# Changes made to Fundamental
+
+Small Bang starts from commit `7f76e9740a8b9982a0c0c917d0b0d7cda21e5445` of <https://github.com/awWhy/Fundamental> (v0.3.0). The complete
+history is kept in this repository: `git diff 7f76e97 -- Source_TS index.html Style.css` shows every line.
+
+No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
+
+## 2027-01-01
+
+- `index.html`: name, icon and description; the script is a module; links to our issues instead of the original's Discord and issues.
+- `Source_TS/Main.ts`: title of the page.
+- `Source_TS/Speed.ts` (new) and `Source_TS/Stage.ts` (`timeUpdate`): speed panel, in development builds only.
+- Removed: `package-lock.json` and the original's GitHub workflows, replaced by ours.

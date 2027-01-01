@@ -79,12 +79,12 @@ in `scripts/build.ts`.
   - `source.txt` is `abc123`; `last_build.txt` is a number in milliseconds;
   - with `speed: false`, no file of `dist` contains `speedBoost`; with `speed: true`, one does.
 - [ ] **Step 3:** run `pnpm vitest run test/build.test.ts`. Expected: FAIL, `scripts/build.ts` not found.
-- [ ] **Step 4: implement.** Vite builds only `src/client/main.ts`, with Svelte's styles injected, and defines `__SPEED__` and
-  `__SHA__`; the script copies the static folders and `index.html`. The original stylesheets keep their `<link>` ids, which the game
+- [ ] **Step 4: implement.** Vite builds only `src/client/main.ts`, with Svelte's styles injected, and defines `DEV_SPEED` and
+  `BUILD_SHA`; the script copies the static folders and `index.html`. The original stylesheets keep their `<link>` ids, which the game
   changes while running. `main.ts` only imports `../../Source_TS/Main.ts` for now. `.gitignore` adds `dist`, `data`, `.original`,
   `test-results`, `.env`.
 - [ ] **Step 5: speed panel.** Copy `COPY/Source_TS/SpeedBoost.ts` and the changes of `COPY/Source_TS/Stage.ts` (`git diff` there),
-  each behind `if (__SPEED__)`, so that with `false` the code is exactly the original. The file is loaded by `src/client/main.ts` only.
+  each behind `if (DEV_SPEED)`, so that with `false` the code is exactly the original. The file is loaded by `src/client/main.ts` only.
 - [ ] **Step 6: credit.** `Credits.svelte`, placed by `main.ts` at the end of the settings tab, with this copy: "Small Bang is a
   modified version of Fundamental by awWhy. It is not made or endorsed by its author." and the links "Original game"
   (`https://github.com/awWhy/Fundamental`), "Source of this version" (`https://github.com/triyap-studio/small-bang/tree/<sha>`),

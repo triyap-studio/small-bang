@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  - svelte@5.64.0
+  - '@fontsource/familjen-grotesk@6.0.3'
+allowBuilds:
+  esbuild: true

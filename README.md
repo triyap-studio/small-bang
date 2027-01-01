@@ -1,22 +1,31 @@
-# Fundamental
-Attempt to make something\
-Can be played at 'https://awwhy.github.io/Fundamental/' \
-If you want to report a bug (here or on discord), try to give details on how it happened and screenshot of any errors in console (Errors look like small wall of red text, as example: Uncaught TypeError: Cannot read properties of null (reading '0'))
+# Small Bang
 
-#### Should be supported by:
-1. Modern browsers,
-2. Mobile devices,
-3. Screen readers
+*Start with three quarks. End with everything.*
 
----
-### If you plan do anything with this, then you need to:
-#### `npm install` - This will install everything that was used in here.
-#### Keep in mind it will install latest version of dependencies, so something might break.
----
+Small Bang is a modified version of [Fundamental](https://github.com/awWhy/Fundamental) by awWhy. It is not made or endorsed by
+its author. The rules, texts and numbers are Fundamental's; what changes is how they are shown, plus sound and an optional
+[Triyap](https://triyap.com) account. [`CHANGES.md`](CHANGES.md) lists every change made to the original files.
 
-## Special NPM commands: (Configure first)
-1. `npm build` - to convert all .ts files into a single .js (browsers cant use .ts).
-2. `npm watch` - same as build, but will convert automatically, when detects any changes.
-##### You can add `:map` if you need to see from which file and line, error has came from in a browser.
-3. `npm lint` - to check if there are any obvious mistakes in .ts file, also helps to keep same style.
-4. `npm fix` - will auto fix lint for you that it can by itself.
+Licence: [AGPL-3.0](LICENSE), like the original. Play the original [here](https://awwhy.github.io/Fundamental/).
+
+## Run
+
+Node 24 and pnpm.
+
+```sh
+pnpm install
+pnpm dev        # http://localhost:8793, with a speed panel and a stand-in for triyap.com where any nickname signs in
+```
+
+```sh
+pnpm check && pnpm lint && pnpm test
+pnpm e2e        # in a browser; the first time: pnpm exec playwright install chromium
+```
+
+`pnpm e2e` also plays the original and this game side by side and compares them: it needs the full Git history.
+
+## Where things are
+
+- `Source_TS/`, `index.html`, `Style*.css`, `Used_art/`: Fundamental.
+- `src/`: ours. It talks to the game only through `Source_TS/Bridge.ts`.
+- [`docs/superpowers/specs/`](docs/superpowers/specs/): the design. Rules for agents: [`AGENTS.md`](AGENTS.md).
