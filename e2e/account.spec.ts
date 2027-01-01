@@ -146,6 +146,45 @@ for (const word of ['delete', 'clear']) {
   });
 }
 
+test('the first slot erased from another one stays erased', async ({ page }) => {
+  await startWith(page, played(6));
+  await signIn(page, someone());
+  await enter(page);
+  await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(6);
+  await page.evaluate((save) => localStorage.setItem('fundamentalSave3', save), played(7));
+  await page.goto('/?slot=3');
+  await enter(page);
+  await page.locator('#settingsTabBtn').click();
+  await page.locator('#saveConsole').click();
+  await page.locator('#alertInput').fill('slot delete 0');
+  await press(page, '#alertConfirm');
+  await expect.poll(() => stored(page)).toBeNull();
+  // Without a last save: from now on the original would write this game in the first slot.
+  await page.evaluate(() => { Storage.prototype.setItem = () => {}; });
+  await page.goto('/?slot=0');
+  await enter(page);
+  expect(await owned(page)).toBe(0);
+});
+
+test('a game of the account that cannot start can be erased for good', async ({ page }) => {
+  const name = someone();
+  await startWith(page, played(6));
+  await signIn(page, name);
+  await enter(page);
+  await expect.poll(() => online(page).then((save) => save?.buildings[1][1].true)).toBe(6);
+  await page.goto('/source.txt');
+  await page.evaluate((save) => localStorage.setItem('fundamentalSave', save), played(5, (save) => { save.upgrades = null; }));
+  await page.goto('/');
+  await expect(page.locator('#deleteError')).toBeVisible();
+  await press(page, '#alertConfirm');
+  const again = page.waitForEvent('load');
+  await press(page, '#deleteError');
+  await press(page, '#alertConfirm');
+  await again;
+  await enter(page);
+  expect(await owned(page)).toBe(0);
+});
+
 test('a server that never answers does not keep the game closed', async ({ page }) => {
   await page.route('**/api/me', () => {});
   await page.goto('/source.txt');

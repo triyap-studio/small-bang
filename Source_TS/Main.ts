@@ -2091,7 +2091,11 @@ try { //Start everything
             const slot = Math.trunc(Number(value[value.length - 1]));
             if (slot >= 0 && slot <= 9) {
                 specialHTML.localStorage.selected = `${specialHTML.localStorage.main}${slot !== 0 ? slot : ''}`;
-                if (value.toLowerCase().includes('delete')) { return localStorage.removeItem(specialHTML.localStorage.selected); }
+                if (value.toLowerCase().includes('delete')) {
+                    localStorage.removeItem(specialHTML.localStorage.selected);
+                    if (slot === 0) { bridge.deleted(); }
+                    return;
+                }
                 setURLData('slot', `${slot}`);
                 globalSave.slot = slot;
                 saveGlobalSettings();
@@ -2481,6 +2485,7 @@ try { //Start everything
     getId('deleteError').addEventListener('click', async() => {
         if (!globalSave.developerMode && !exported && !await Confirm("It's recommended to export save file first\nPress 'Confirm' to confirm and delete your save file")) { return; }
         localStorage.removeItem(specialHTML.localStorage.selected);
+        if (bridge.slot() === 0) { bridge.deleted(); }
         window.location.reload();
         void Alert('Awaiting game reload');
     });

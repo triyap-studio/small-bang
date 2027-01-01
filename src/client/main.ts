@@ -62,7 +62,7 @@ async function start(): Promise<void> {
   const settings = document.getElementById('settingsSubtabSettings')!;
   mount(Account, { target: settings, anchor: settings.firstElementChild!, props: { cloud, slot: bridge.slot } });
   const sound = new Sound({ box: browserBox, now: () => performance.now(), hidden: () => document.hidden, context: () => new AudioContext() });
-  for (const press of ['pointerdown', 'keydown']) document.addEventListener(press, () => sound.wake(), { capture: true, passive: true });
+  for (const press of ['pointerdown', 'keydown']) document.addEventListener(press, () => { sound.wake(); cloud.touched(); }, { capture: true, passive: true });
   listen((moment) => sound.play(moment));
   mount(Volume, { target: settings, anchor: settings.children[1]!, props: { sound } });
   mount(Mute, { target: document.body, props: { sound } });

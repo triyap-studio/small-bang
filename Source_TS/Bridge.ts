@@ -8,7 +8,7 @@ export const bridge = {
     stop: (): void => undefined,
     /** True once it was stopped */
     stopped: false,
-    /** Called when player has erased the first slot, right before the page is reloaded */
+    /** Called when player has erased the first slot, which holds nothing any more */
     deleted: (): void => undefined
 };
 

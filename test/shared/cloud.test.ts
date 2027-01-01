@@ -38,11 +38,14 @@ test.each<[string, Save | null, Link | null, Kept | null, string]>([
   if (from?.who !== 'lea') expect(decide(local, from, 'lea', there, true)).toBe(expected);
 });
 
-test.each<[string, Save | null, Kept | null]>([
-  ['the same game on the account', fresh, kept(5)],
-  ['one played elsewhere since', fresh, kept(9)],
-  ['nothing on the account', fresh, null],
-  ['the new game not started yet', null, kept(5)],
-])('a deleted game is replaced on the account: %s', (_, local, there) => {
-  for (const dirty of [true, false]) expect(decide(local, link({ dirty }), 'lea', there, true)).toBe('send');
+test.each<[string, Save | null, Kept | null, string]>([
+  ['the game it knew is on the account', fresh, kept(5), 'send'],
+  ['its own last push, whose answer was lost', fresh, kept(6, 'mine'), 'send'],
+  ['nothing on the account', fresh, null, 'send'],
+  ['an older copy was put back on the server', fresh, kept(4), 'send'],
+  ['the new game not started yet', null, kept(5), 'send'],
+  ['one played elsewhere since', played, kept(9), 'choose'],
+  ['one played elsewhere since, the new game not started yet', null, kept(9), 'take'],
+])('a deleted game is replaced on the account, unless it went on elsewhere: %s', (_, local, there, expected) => {
+  expect(decide(local, link({ dirty: true }), 'lea', there, true)).toBe(expected);
 });

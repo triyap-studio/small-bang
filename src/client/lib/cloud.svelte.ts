@@ -20,7 +20,7 @@ export interface CloudDeps {
 
 const LINK = 'smallbang.cloud';
 const CHECKED = 'smallbang.checked';
-/** Set from the moment the player deletes their game until the new one reaches the account. */
+/** Set from the moment the player deletes their game until the new one reaches the account: the pushes that carried the new one. */
 const DELETED = 'smallbang.deleted';
 const CHECK_AGAIN_MS = 10 * 60_000;
 /** Nobody waits longer than that before playing. */
@@ -62,6 +62,8 @@ export class Cloud {
   #seen: string | null;
   /** The player is just back: what the tab did alone meanwhile does not count yet. */
   #returning = false;
+  /** Unless the player did something meanwhile. */
+  #touched = false;
   /** Games set aside since this page opened, so that the list follows. */
   #asides = $state(0);
 
@@ -78,18 +80,19 @@ export class Cloud {
       const limit = deadline(OPEN_MS);
       if (!(await this.#ask(limit))) return;
       const check = this.me?.check ?? 'no';
+      // First, while there is time: Triyap may not answer.
+      if (check !== 'now') await this.#compare(limit);
       if (check !== 'no') {
         const recent = this.#deps.now() - Number(this.#deps.box.get(CHECKED) ?? 0) < CHECK_AGAIN_MS;
-        if (!recent && (await this.#triyapAnswers())) {
+        if (!recent && (await this.#triyapAnswers(limit))) {
           // Noted first: whatever happens there, the two sites cannot send a player back and forth.
           this.#deps.box.set(CHECKED, String(this.#deps.now()));
           this.leaving = true;
           this.#deps.go('/auth/login?quiet=1');
           return;
         }
-        if (check === 'now') return this.#signedOut();
+        if (check === 'now') this.#signedOut();
       }
-      await this.#compare(limit);
     });
     void this.#sendIfNeeded();
   }
@@ -100,9 +103,16 @@ export class Cloud {
    */
   changed(): void {
     const text = this.#deps.box.get(SAVE);
-    if (this.#returning || text === this.#seen) return;
+    if ((this.#returning && !this.#touched) || text === this.#seen) return;
     this.#seen = text;
     this.#went(text);
+  }
+
+  /** The player pressed something. */
+  touched(): void {
+    if (!this.#returning || this.#touched) return;
+    this.#touched = true;
+    this.#went(this.#deps.box.get(SAVE));
   }
 
   /** The player leaves this page, for another or for good. */
@@ -116,7 +126,7 @@ export class Cloud {
   deleted(): void {
     if (!this.#link) return;
     this.#tie(this.#link);
-    this.#deps.box.set(DELETED, '1');
+    this.#deps.box.set(DELETED, '');
   }
 
   /** Every minute. */
@@ -134,6 +144,7 @@ export class Cloud {
   async back(): Promise<void> {
     if (!this.me) return;
     this.#returning = true;
+    this.#touched = false;
     try {
       await this.#alone(() => this.#compare(deadline(PUSH_MS)));
     } finally {
@@ -155,13 +166,14 @@ export class Cloud {
     if (!conflict || !me) return;
     const { there } = conflict;
     const here = this.#deps.here() ?? conflict.here.text;
+    this.problem = '';
     if (which === 'here') {
+      if (!this.#setAside(there.text, me.id)) return;
       this.conflict = null;
-      this.#setAside(there.text, me.id);
       this.#tie({ who: me.id, rev: this.#thereRev, sent: this.#link?.sent ?? [], last: null, device: this.#device, dirty: true });
       return this.push();
     }
-    this.#setAside(here, me.id);
+    if (!this.#setAside(here, me.id)) return;
     if (this.#take(me.id, this.#thereRev, there.text)) this.conflict = null;
   }
 
@@ -176,9 +188,9 @@ export class Cloud {
     const wanted = this.others().find((game) => game.at === at);
     if (!wanted?.save) return;
     const here = this.#deps.here();
+    if (here !== null && !this.#setAside(here, this.#link?.who ?? null)) return;
     if (!this.#load(movedTo(wanted.text, this.#deps.now()))) return;
     this.#deps.aside.take(at);
-    if (here !== null) this.#setAside(here, this.#link?.who ?? null);
     this.#went(wanted.text);
     await this.push();
   }
@@ -191,9 +203,14 @@ export class Cloud {
 
   /** Out of this game, in this browser; triyap.com stays signed in. */
   async signOut(): Promise<'out' | 'unsent'> {
-    this.#went(this.#deps.here());
-    await this.push();
-    if (!this.me || this.#link?.dirty) return 'unsent';
+    const text = this.#deps.here();
+    // One that can never be sent stays in this browser, and an empty slot has nothing to send.
+    const sendable = text !== null && readSave(text) !== null;
+    if (sendable) {
+      this.#went(text);
+      await this.push();
+      if (!this.me || this.#link?.who !== this.me.id || this.#link.dirty) return 'unsent';
+    }
     try {
       const res = await this.#deps.fetch('/auth/logout', { method: 'POST', signal: deadline(PUSH_MS) });
       if (!res.ok) return 'unsent';
@@ -202,7 +219,7 @@ export class Cloud {
     }
     this.me = null;
     this.#tie(null);
-    this.#load(null);
+    if (sendable) this.#load(null);
     return 'out';
   }
 
@@ -247,7 +264,10 @@ export class Cloud {
     const local = text === null ? null : readSave(text);
     const link = this.#link;
     const foreign = link !== null && link.who !== who;
-    const deleted = this.#deps.box.get(DELETED) !== null;
+    const mark = this.#deps.box.get(DELETED);
+    const arrived = mark !== null && kept !== null && [kept.id, kept.yours].some((id) => id !== null && mark.split(' ').includes(id));
+    if (arrived) this.#deps.box.drop(DELETED);
+    const deleted = mark !== null && !arrived;
     this.#measure(text);
     // Nothing here to compare: too large, it stays; damaged, the original says so, unless the account has one to play.
     if (text !== null && !local && !foreign && (this.tooLarge || !kept)) return;
@@ -255,13 +275,16 @@ export class Cloud {
     if (kept && !there) return;
     const todo = decide(local, link, who, kept, deleted);
     if (todo === 'keep' || todo === 'send') {
-      if (deleted && there) this.#setAside(there.text, who);
-      this.#tie({ who, rev: kept?.rev ?? 0, sent: link?.sent ?? [], last: link?.last ?? null, device: this.#device, dirty: todo === 'send' });
+      if (deleted && there && !this.#setAside(there.text, who)) return;
+      this.#tie({ who, rev: kept?.rev ?? 0, sent: link?.sent ?? [], last: link?.last ?? null, device: this.#device, dirty: todo === 'send', print: link?.print });
     } else if (todo === 'choose') {
+      this.#deps.box.drop(DELETED);
       this.#thereRev = kept!.rev;
       this.conflict = { here: local!, there: there! };
     } else {
-      if (text !== null && (!local || (foreign && !local.untouched))) this.#setAside(text, foreign ? link.who : who);
+      // Nothing is lost for good: not a damaged game, not someone else's, not what this tab did alone.
+      const alone = local !== null && link !== null && !foreign && link.print !== printOf(local.text);
+      if (text !== null && (!local || ((foreign || alone) && !local.untouched)) && !this.#setAside(text, foreign ? link.who : who, alone)) return;
       if (this.#take(who, kept?.rev ?? 0, there?.text ?? null)) this.#deps.box.drop(DELETED);
     }
   }
@@ -270,7 +293,7 @@ export class Cloud {
   #take(who: string, rev: number, text: string | null): boolean {
     // Nothing stored and nothing to play: the page is about to start a new game by itself.
     if ((text !== null || this.#deps.box.get(SAVE) !== null) && !this.#load(text)) return false;
-    this.#tie({ who, rev, sent: [], last: null, device: this.#device, dirty: false });
+    this.#tie({ who, rev, sent: [], last: null, device: this.#device, dirty: false, print: text === null ? undefined : printOf(text) });
     return true;
   }
 
@@ -283,9 +306,12 @@ export class Cloud {
     return true;
   }
 
-  #setAside(text: string, who: string | null): void {
-    this.#deps.aside.add(text, who);
-    this.#asides++;
+  /** False when the browser would not keep it: what was about to replace it must not. */
+  #setAside(text: string, who: string | null, alone = false): boolean {
+    const kept = this.#deps.aside.add(text, who, alone);
+    if (kept) this.#asides++;
+    else this.problem = REFUSED;
+    return kept;
   }
 
   /** The game went on, and the account does not know yet. */
@@ -306,7 +332,9 @@ export class Cloud {
     if (!here) return;
     const id = newId();
     // Noted before it leaves: the answer may never come.
-    this.#tie({ ...link, sent: [id, ...link.sent].slice(0, SENT), last: id });
+    this.#tie({ ...link, sent: [id, ...link.sent].slice(0, SENT), last: id, print: printOf(here.text) });
+    const mark = this.#deps.box.get(DELETED);
+    if (mark !== null) this.#deps.box.set(DELETED, `${mark} ${id}`.trim());
     const changes = this.#changes;
     const push: Push = { base: link.rev, id, device: this.#device, ago: Math.max(0, this.#deps.now() - here.updated), text: here.text };
     const body = JSON.stringify(push);
@@ -335,10 +363,10 @@ export class Cloud {
     else this.#deps.box.drop(LINK);
   }
 
-  async #triyapAnswers(): Promise<boolean> {
+  async #triyapAnswers(signal = deadline(OPEN_MS)): Promise<boolean> {
     if (!this.triyap) return false;
     try {
-      return (await this.#deps.fetch(`${this.triyap}/api/version`, { signal: deadline(OPEN_MS) })).ok;
+      return (await this.#deps.fetch(`${this.triyap}/api/version`, { signal })).ok;
     } catch {
       return false;
     }
@@ -349,6 +377,13 @@ function deadline(ms: number): AbortSignal {
   const late = new AbortController();
   setTimeout(() => late.abort(), ms);
   return late.signal;
+}
+
+/** Short, and different for two different texts as far as it matters here. */
+function printOf(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return `${text.length}.${hash >>> 0}`;
 }
 
 function readLink(text: string | null): Link | null {

@@ -35,7 +35,7 @@ class FakeServer {
   trouble: 'deaf' | 'mute' | 'gameless' | 'silent' | null = null;
   signedIn: string | null = 'lea';
   check: 'no' | 'soon' | 'now' = 'no';
-  triyapUp = true;
+  triyapUp: boolean | 'hangs' = true;
 
   keep(who: string, push: Push): number {
     const rev = (this.games.get(who)?.rev ?? 0) + 1;
@@ -49,9 +49,11 @@ class FakeServer {
   }
   fetch: typeof fetch = async (input, init) => {
     const url = String(input);
+    const late = () => new Promise<Response>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('late', 'TimeoutError'))));
+    if (url.startsWith(TRIYAP) && this.triyapUp === 'hangs') return late();
     if (url.startsWith(TRIYAP)) return new Response(null, { status: this.triyapUp ? 200 : 503 });
     if (this.trouble === 'deaf' || (this.trouble === 'gameless' && url.startsWith('/api/game'))) throw new TypeError('no network');
-    if (this.trouble === 'silent') return new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('late', 'TimeoutError'))));
+    if (this.trouble === 'silent') return late();
     const res = this.#answer(url, init);
     if (this.trouble === 'mute') throw new TypeError('the line was cut');
     return res;
@@ -71,11 +73,11 @@ class FakeServer {
 }
 
 /** A browser: what it stores, and the game on its screen. */
-function browser(server: FakeServer, opts: { refuses?: boolean } = {}) {
+function browser(server: FakeServer, opts: { refuses?: boolean; full?: boolean } = {}) {
   const stored = new Map<string, string>();
   const box = {
     get: (key: string) => stored.get(key) ?? null,
-    set: (key: string, value: string) => { if (!opts.refuses) stored.set(key, value); },
+    set: (key: string, value: string) => { if (!opts.refuses && !(opts.full && key === 'smallbang.aside')) stored.set(key, value); },
     drop: (key: string) => void stored.delete(key),
   };
   const b = {
@@ -363,6 +365,43 @@ describe('accounts', () => {
     expect([b.bought(), b.link()!.who, b.cloud.me?.name]).toEqual([4, 'lea', 'lea']);
   });
 
+  test('signing out keeps a game the account never received', async () => {
+    const b = browser(server);
+    b.stored.set(SAVE, played(77));
+    server.trouble = 'gameless';
+    await b.open();
+    expect(b.cloud.me?.name).toBe('lea');
+    expect(await b.cloud.signOut()).toBe('unsent');
+    expect([b.bought(), b.cloud.me?.name]).toEqual([77, 'lea']);
+  });
+
+  test('signing out leaves a game too large to be sent where it is', async () => {
+    const b = browser(server);
+    b.stored.set(SAVE, large(6));
+    await b.open();
+    expect(await b.cloud.signOut()).toBe('out');
+    expect([b.bought(), b.cloud.me, b.link()]).toEqual([6, null, null]);
+  });
+
+  test('signing out works with an empty first slot', async () => {
+    const b = browser(server);
+    await b.open();
+    expect(await b.cloud.signOut()).toBe('out');
+  });
+
+  test('a Triyap that hangs delays the game by 3 seconds at most, and the account is still looked at', async () => {
+    server.keep('lea', { base: 0, id: 'x', device: 'other', ago: 0, text: played(8) });
+    server.check = 'soon';
+    server.triyapUp = 'hangs';
+    const b = browser(server);
+    let open = false;
+    const opening = b.open().then(() => { open = true; });
+    await vi.advanceTimersByTimeAsync(3000);
+    await settle();
+    expect([open, b.bought()]).toEqual([true, 8]);
+    await opening;
+  });
+
   test('an account to check goes through Triyap once in a while, before playing', async () => {
     server.check = 'soon';
     const b = browser(server);
@@ -416,6 +455,7 @@ describe('a tab left open behind', () => {
     computer.cloud.changed();
     await returning;
     expect([computer.bought(), computer.cloud.conflict, last(computer.save())]).toEqual([5, null, Date.now() - HOUR]);
+    expect(computer.others('lea')).toEqual([2]);
   });
 
   test('the same when it was closed without being looked at', async () => {
@@ -428,7 +468,38 @@ describe('a tab left open behind', () => {
     await phone.cloud.leave();
     computer.play(2, false);
     await computer.open();
-    expect([computer.bought(), computer.cloud.conflict]).toEqual([5, null]);
+    expect([computer.bought(), computer.cloud.conflict, computer.others('lea')]).toEqual([5, null, [2]]);
+  });
+
+  test('only its latest state is kept aside, and nothing when it did nothing', async () => {
+    const [computer, phone] = [browser(server), browser(server)];
+    await computer.open();
+    computer.play(1);
+    await computer.cloud.leave();
+    for (const n of [10, 20, 30]) {
+      await phone.open();
+      phone.play(n);
+      await phone.cloud.leave();
+      if (n < 30) computer.play(n + 1, false);
+      await computer.cloud.back();
+      await computer.cloud.leave();
+    }
+    expect([computer.bought(), computer.others('lea'), phone.others('lea')]).toEqual([30, [21], []]);
+  });
+
+  test('what the player does before the account answered is not dropped', async () => {
+    const [computer, phone] = [browser(server), browser(server)];
+    await computer.open();
+    computer.play(1);
+    await computer.cloud.leave();
+    await phone.open();
+    phone.play(5);
+    await phone.cloud.leave();
+    const returning = computer.cloud.back();
+    computer.cloud.touched();
+    computer.play(2);
+    await returning;
+    expect([computer.bought(), count(computer.cloud.conflict?.here.text), count(computer.cloud.conflict?.there.text)]).toEqual([2, 2, 5]);
   });
 
   test('what it did counts when nobody played elsewhere', async () => {
@@ -479,6 +550,32 @@ describe('a game deleted on purpose', () => {
     server.trouble = null;
     await b.open();
     expect([count(server.kept('lea')!.text), b.others('lea')]).toEqual([0, [5]]);
+  });
+
+  test('a new game that arrived, though its answer was lost, is no reason to write over what came after', async () => {
+    const [computer, phone] = [await erased('delete'), browser(server)];
+    computer.play(0);
+    server.trouble = 'mute';
+    await computer.cloud.leave();
+    server.trouble = null;
+    await phone.open();
+    phone.play(50);
+    await phone.cloud.leave();
+    await computer.open();
+    expect([computer.bought(), count(server.kept('lea')!.text), computer.stored.has('smallbang.deleted')]).toEqual([50, 50, false]);
+  });
+
+  test('a new game that never arrived does not replace one played elsewhere since without a question', async () => {
+    const [computer, phone] = [await erased('delete'), browser(server)];
+    computer.play(1);
+    server.trouble = 'deaf';
+    await computer.cloud.leave();
+    server.trouble = null;
+    await phone.open();
+    phone.play(50);
+    await phone.cloud.leave();
+    await computer.open();
+    expect([count(computer.cloud.conflict?.there.text), count(server.kept('lea')!.text)]).toEqual([50, 50]);
   });
 
   test('a guest leaves no mark', async () => {
@@ -545,10 +642,25 @@ describe('a game that cannot be sent', () => {
   });
 });
 
-test('sets aside three games at most, for 30 days', async () => {
+test('with no room to set a game aside, nothing is given up', async () => {
+  server.keep('lea', { base: 0, id: 'x', device: 'other', ago: 0, text: played(9) });
+  const full = { full: true };
+  const b = browser(server, full);
+  b.stored.set(SAVE, played(2));
+  await b.open();
+  for (const which of ['here', 'there'] as const) {
+    await b.cloud.choose(which);
+    expect([b.bought(), count(server.kept('lea')!.text), b.cloud.conflict === null, b.cloud.problem !== '']).toEqual([2, 9, false, true]);
+  }
+  full.full = false;
+  await b.cloud.choose('there');
+  expect([b.bought(), b.others('lea'), b.cloud.conflict, b.cloud.problem]).toEqual([9, [2], null, '']);
+});
+
+test('sets aside ten games at most, for 30 days', async () => {
   const b = browser(server);
-  for (const n of [1, 2, 3, 4]) { b.aside.add(played(n), 'lea'); await vi.advanceTimersByTimeAsync(1000); }
-  expect(b.others('lea')).toEqual([4, 3, 2]);
+  for (let n = 1; n <= 11; n++) { b.aside.add(played(n), 'lea'); await vi.advanceTimersByTimeAsync(1000); }
+  expect(b.others('lea')).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
   await vi.advanceTimersByTimeAsync(30 * 24 * HOUR);
   expect(b.aside.list('lea')).toEqual([]);
   b.stored.set('smallbang.aside', '{"broken');

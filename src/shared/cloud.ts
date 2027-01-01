@@ -37,15 +37,17 @@ export interface Link {
   device: string;
   /** It went on since the last push. */
   dirty: boolean;
+  /** Tells whether a text is the one last sent or taken. */
+  print?: string;
 }
 
 /**
  * What to do with the game of this browser and the one of the account `who`. `take`: the account's replaces it; `fresh`: a
  * new one does. Only `choose` could lose something, so the player is asked. `deleted`: the player deleted the game of this
- * browser on purpose, so the new one replaces the account's.
+ * browser on purpose, so the new one replaces the account's, unless that one went on elsewhere since.
  */
 export function decide(local: Save | null, link: Link | null, who: string, kept: Kept | null, deleted: boolean): 'send' | 'keep' | 'take' | 'fresh' | 'choose' {
-  if (deleted && link?.who === who) return 'send';
+  if (deleted && link?.who === who && (!kept || kept.rev <= link.rev || link.sent.includes(kept.id))) return 'send';
   if (!local || (link && link.who !== who)) return kept ? 'take' : 'fresh';
   if (!kept) return 'send';
   if (!link) return local.untouched ? 'take' : 'choose';
