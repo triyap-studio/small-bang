@@ -125,6 +125,24 @@ describe('the world', () => {
     expect(world.tracks.length).toBeLessThanOrEqual(before + 1);
   });
 
+  test('a boost makes the matching bodies swell', () => {
+    world.step(1 / 60, reading(), SIZE);
+    world.step(1 / 60, reading(), SIZE);
+    world.boost('atom');
+    world.step(1 / 60, reading(), SIZE);
+    expect([...world.swelled.keys()]).toEqual(['atom0', 'atom1', 'atom2', 'atom3']);
+    world.boost('all');
+    world.step(1 / 60, reading(), SIZE);
+    expect(world.swelled.has('molecule0')).toBe(true);
+  });
+
+  test('a boost while away is forgotten', () => {
+    world.boost('all');
+    world.step(600, reading(), SIZE);
+    world.step(1 / 60, reading(), SIZE);
+    expect(world.swelled.size).toBe(0);
+  });
+
   test('what was going on when one left is over when one comes back', () => {
     run(3, () => reading());
     world.discharge();
