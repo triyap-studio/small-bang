@@ -9,7 +9,9 @@ export const bridge = {
     /** True once it was stopped */
     stopped: false,
     /** Called when player has erased the first slot, which holds nothing any more */
-    deleted: (): void => undefined
+    deleted: (): void => undefined,
+    /** Called each time the game refreshes what is on screen, never while time away is computed */
+    refreshed: (): void => undefined
 };
 
 /** What can be heard: an action of the player, or a rare moment. Never what autos do */

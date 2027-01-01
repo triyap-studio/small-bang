@@ -1,23 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the save that shows every tab. */
-test('everything reads well on a phone', async ({ page }) => {
+/** The narrowest screen, with Microworld's chamber, then with the save that shows every tab. */
+test('everything reads well on a phone', async ({ context }) => {
+  await Promise.all(['stage1', 'vacuum'].map(async (save) => look(await context.newPage(), save)));
+});
+
+const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'reset0Button', 'reset1Button', 'makeAllStructures', 'toggleAll'];
+async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.addInitScript((save) => localStorage.setItem('fundamentalSave', save), readFileSync(new URL('saves/vacuum.txt', import.meta.url), 'utf8'));
+  await page.addInitScript((save) => localStorage.setItem('fundamentalSave', save), readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
   await page.goto('/?noOffline');
   await ready(page);
   await page.waitForTimeout(600);
   await page.evaluate(() => document.getElementById('notifications')!.replaceChildren());
+  await expect(page.locator('#chamber')).toBeVisible({ visible: name === 'stage1' });
+  if (name === 'stage1') {
+    expect(await page.evaluate((ids) => ids.filter((id) => {
+      const button = document.getElementById(id)!;
+      button.scrollIntoView({ block: 'center' });
+      const { left, top, width, height } = button.getBoundingClientRect();
+      return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    }), CONTROLS), 'out of reach').toEqual([]);
+    await page.evaluate(() => scrollTo(0, 0));
+  }
   const problems: string[] = [];
   for (const tab of TABS) {
     if (!(await page.locator(`#${tab}TabBtn`).isVisible())) continue;
     await press(page, `#${tab}TabBtn`);
     await page.waitForTimeout(120);
-    await page.screenshot({ path: `test-results/look/${tab}.png` });
+    await page.screenshot({ path: `test-results/look/${name}-${tab}.png` });
     problems.push(...(await page.evaluate(() => {
       const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
       const rgba = (colour: string): number[] => {
@@ -58,4 +73,4 @@ test('everything reads well on a phone', async ({ page }) => {
     })).map((problem) => `${tab}: ${problem}`));
   }
   expect([...new Set(problems)]).toEqual([]);
-});
+}

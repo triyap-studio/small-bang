@@ -1,0 +1,107 @@
+/* Microworld's panel around the chamber. Only where things are and how they look: what is hidden or shown stays the game's choice. */
+
+#chamber, #chamberEnergy { display: none !important; }
+html.chamber #chamber { display: block !important; }
+html.chamber #chamberEnergy { display: flex !important; }
+
+html.chamber #stageSubtabStructures {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  width: min(860px, 100vw - 24px);
+  margin-inline: auto;
+}
+html.chamber #chamber, html.chamber #buildings { width: 100%; }
+html.chamber #chamber { grid-area: 1 / 1; position: relative; overflow: hidden; box-sizing: border-box; border: 1px solid #1d2a3f; border-radius: 10px 10px 0 0; background: #070b12; }
+html.chamber #chamber canvas { display: block; width: 100%; height: 430px; }
+html.chamber #chamber > p { text-shadow: 0 0 6px #070b12, 0 0 3px #070b12; position: absolute; top: 16px; left: 16px; text-align: left; pointer-events: none; }
+html.chamber #chamber b, html.chamber #chamberEnergy b { color: #e9e4d4; }
+html.chamber #chamber b { display: block; font-size: 2.3rem; line-height: 1; letter-spacing: -0.02em; font-weight: 700; font-variant-numeric: tabular-nums; }
+html.chamber #chamber p > span { color: #98a2b0; font-size: 0.9rem; }
+
+/* Discharge, over the chamber. */
+html.chamber #resets { display: contents; }
+html.chamber #resets > #reset0Main {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  width: 12.4rem;
+  margin: 12px;
+  padding: 8px 10px 10px;
+  row-gap: 8px;
+  background: #101824e6;
+  border: 1px solid #3a4a60 !important;
+  border-radius: 10px;
+}
+html.chamber #chamberEnergy { align-self: stretch; align-items: center; column-gap: 10px; }
+html.chamber #chamberEnergy p { position: static; width: auto; padding: 0; border: 0; background: none; text-align: left; line-height: 1.25; }
+html.chamber #chamberEnergy b { display: block; font-weight: 700; }
+html.chamber #chamberEnergy p > span { color: #98a2b0; font-size: 0.86rem; }
+#chamberEnergy svg { width: 38px; flex: none; }
+#chamberEnergy circle { fill: none; stroke: #334155; stroke-width: 5; }
+#chamberEnergy circle + circle { stroke: #ffb347; }
+html.chamber #reset0Main > div { width: 100%; }
+html.chamber #reset0Button { flex: 1; width: auto; min-width: 0; height: auto; min-height: 44px; margin: 0; padding: 4px 8px; line-height: 1.2; }
+html.chamber #reset0Main.full #reset0Button { background-color: #ffb347; border-color: #ffb347; color: #070b12; }
+html.chamber #reset0Main > p { position: absolute; top: calc(100% + 4px); right: 0; z-index: 3; width: 100%; padding: 8px 10px; box-sizing: border-box; background: #101824; border: 1px solid #3a4a60; border-radius: 8px; font-size: 0.86rem; pointer-events: none; }
+html.chamber #reset0Main:not(.open) > p { clip-path: circle(0); }
+@media (hover: hover) { html.chamber #reset0Main:hover > p { clip-path: none; } }
+
+/* One tile for each structure. */
+html.chamber #buildings { display: flex; flex-flow: row wrap; gap: 1px; container-type: inline-size; max-width: none; min-width: 0; grid-area: 3 / 1; }
+html.chamber .buyBuilding {
+  flex: 1 1 13rem;
+  display: grid;
+  grid-template: "number toggle" auto "makes amount" auto "button button" auto / minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  background: #101824;
+}
+html.chamber .buyBuilding > img { display: none; }
+html.chamber .buyBuilding > div, html.chamber .buyBuilding > div > div { display: contents; }
+html.chamber .buyBuilding > div > p { width: auto; text-align: left; }
+html.chamber .buyBuilding > div > p:first-of-type { grid-area: number; font-size: 0; }
+html.chamber .buyBuilding > div > p:first-of-type > span { font-size: 0.95rem; }
+html.chamber .buyBuilding > div > p:first-of-type > span:first-child { display: block; }
+html.chamber .buyBuilding > div > p:first-of-type > span.whiteText { font-size: 1.6rem; font-weight: 700; line-height: 1.15; padding-right: 6px; font-variant-numeric: tabular-nums; }
+html.chamber .buyBuilding > div > p:first-of-type > span.yellowText { color: #ffb347; font-weight: 600; }
+html.chamber .buyBuilding > div > p:last-of-type { grid-area: makes; font-size: 0.86rem; }
+html.chamber .buyBuilding > div > div > p { grid-area: amount; width: auto; height: auto; border: 0; align-self: center; font-size: 0.95rem; }
+html.chamber .buyBuilding > div > div > div { display: none; }
+html.chamber .buyBuilding button:first-of-type { grid-area: button; width: 100%; height: auto; min-height: 44px; margin-top: 8px; padding: 4px 8px; white-space: normal; line-height: 1.2; }
+html.chamber .buyBuilding .specialToggle { grid-area: toggle; margin: 0; width: 5.2rem; height: 1.9rem; }
+html.chamber #buildingToggles { flex: 1 0 100%; margin-top: 10px; }
+
+/* The rest, under it. */
+:where(html.chamber #stageSubtabStructures) > * { grid-column: 1; grid-row: 7; }
+html.chamber #stageInfo { grid-area: 5 / 1; margin-top: 1.1rem; }
+html.chamber #timeInfo { grid-area: 6 / 1; margin-top: 1.1rem; }
+html.chamber #resets > #reset1Main { grid-area: 4 / 1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
+
+/* Already in the chamber. Still there for screen readers. */
+html.chamber #footerStat1, html.chamber #footerStat2 { position: absolute; clip-path: circle(0); pointer-events: none; height: 0; width: 0; }
+
+@container (min-width: 19rem) and (max-width: 32rem) {
+  html.chamber .buyBuilding {
+    grid-template: "number amount toggle" auto "makes button button" auto / minmax(0, 1fr) 4.9rem 5.2rem;
+    align-items: center;
+    padding: 8px 12px 10px;
+  }
+  html.chamber .buyBuilding > div > div > p { justify-self: end; }
+  html.chamber .buyBuilding button:first-of-type { width: 10.6rem; margin-top: 2px; justify-self: end; }
+}
+
+/* No room for both over the chamber: Discharge goes under it. */
+@media (max-width: 560px) {
+  html.chamber #chamber canvas { height: 290px; }
+  html.chamber #chamber b { font-size: 1.8rem; }
+  html.chamber #chamber > p { top: 12px; left: 12px; }
+  html.chamber #resets > #reset0Main { grid-area: 2 / 1; width: 100%; box-sizing: border-box; flex-flow: row wrap; gap: 8px; margin: 0; border-width: 1px 0 !important; border-radius: 0; }
+  html.chamber #reset0Main > #chamberEnergy { flex: 1 0 auto; width: auto; }
+  html.chamber #reset0Main > div:not(#chamberEnergy) { flex: 1 1 9rem; width: auto; }
+}

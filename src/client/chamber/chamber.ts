@@ -1,0 +1,157 @@
+import type { Moment } from '../../../Source_TS/Bridge.ts';
+import { global, player } from '../../../Source_TS/Player.ts';
+import { draw } from './draw.ts';
+import { charge, World, type Reading } from './world.ts';
+
+/** In ms, for one picture: above the first this device cannot follow, under the second it can again. */
+const SLOW = 24;
+const FAST = 18;
+const AVERAGE_OF = 60;
+const SHARPEST = 2;
+const AROUND = 2 * Math.PI * 15;
+
+export interface Chamber {
+  /** The game has just refreshed what is on screen. */
+  refreshed(): void;
+  /** Something happened in the game. */
+  told(moment: Moment): void;
+}
+
+/** Microworld's own panel, and only there. */
+const isShown = (): boolean => player.stage.active === 1 && !player.inflation.vacuum && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
+const isStopped = (): boolean => global.paused || global.offline.active;
+
+function read(): Reading {
+  const structures = [1, 2, 3].map((i) => player.buildings[1][i as 1 | 2 | 3]);
+  return {
+    made: structures.map(({ true: made }) => made),
+    have: structures.map(({ current }) => current.toNumber()),
+    energy: player.discharge.energy,
+    next: global.dischargeInfo.next,
+    goals: player.discharge.current,
+    discharge: player.upgrades[1][5] === 1,
+  };
+}
+
+/** From 0 to 1, never the game's own `Math.random`. */
+function luck(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+}
+
+/** Copies what the original wrote: no number is worked out here. */
+function copy(from: string, to: HTMLElement): void {
+  const text = document.getElementById(from)!.textContent!;
+  if (to.textContent !== text) to.textContent = text;
+}
+
+/** Adds the chamber to the page. Null when this browser cannot draw: the original panel then stays as it is. */
+export function openChamber(): Chamber | null {
+  const canvas = document.createElement('canvas');
+  const layer = document.createElement('canvas');
+  const screen = canvas.getContext('2d');
+  const trails = layer.getContext('2d');
+  if (!screen || !trails) return null;
+
+  // All of it is said elsewhere on the page, for those who cannot see it.
+  const section = document.createElement('section');
+  section.id = 'chamber';
+  section.ariaHidden = 'true';
+  section.innerHTML = '<p><b></b><span>quarks, +<span></span> a second</span></p>';
+  section.prepend(canvas);
+  const quarks = section.querySelector('b')!;
+  const rate = section.querySelector<HTMLElement>('span > span')!;
+  const gauge = document.createElement('div');
+  gauge.id = 'chamberEnergy';
+  gauge.ariaHidden = 'true';
+  gauge.innerHTML = `<svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15"/><circle cx="19" cy="19" r="15" transform="rotate(-90 19 19)"/></svg><p><b>Discharge</b><span><span></span> Energy</span></p>`;
+  const arc = gauge.querySelectorAll('circle')[1]!;
+  const energy = gauge.querySelector<HTMLElement>('span > span')!;
+  document.getElementById('stageSubtabStructures')!.prepend(section);
+  const reset = document.getElementById('reset0Main')!;
+  reset.prepend(gauge);
+
+  const root = document.documentElement;
+  const world = new World(luck);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  world.calm = still.matches;
+  still.addEventListener('change', () => { world.calm = still.matches; });
+
+  const size = { width: 0, height: 0 };
+  let frame = 0;
+  let last: number | null = null;
+  let times: number[] = [];
+  let broken = false;
+
+  const resized = new ResizeObserver(() => {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || (width === size.width && height === size.height)) return;
+    Object.assign(size, { width, height });
+    const sharp = Math.min(devicePixelRatio || 1, SHARPEST);
+    for (const context of [screen, trails]) {
+      context.canvas.width = Math.round(width * sharp);
+      context.canvas.height = Math.round(height * sharp);
+      context.setTransform(sharp, 0, 0, sharp, 0, 0);
+    }
+  });
+  resized.observe(canvas);
+
+  const close = (): void => {
+    broken = true;
+    cancelAnimationFrame(frame);
+    resized.disconnect();
+    root.classList.remove('chamber');
+    section.remove();
+    gauge.remove();
+  };
+
+  const write = (now: Reading): void => {
+    copy('footerStat1Span', quarks);
+    copy('building1Prod', rate);
+    copy('footerStat2Span', energy);
+    const full = charge(now);
+    arc.setAttribute('stroke-dasharray', `${full * AROUND} ${AROUND}`);
+    reset.classList.toggle('full', full === 1);
+  };
+
+  const measure = (ms: number): void => {
+    times.push(ms);
+    if (times.length < AVERAGE_OF) return;
+    const average = times.reduce((sum, time) => sum + time, 0) / times.length;
+    times = [];
+    if (average > SLOW) world.slow = true;
+    else if (average < FAST) world.slow = false;
+  };
+
+  const show = (time: number): void => {
+    frame = 0;
+    if (broken || !isShown()) { last = null; return; }
+    try {
+      const now = read();
+      const seconds = last === null ? Infinity : (time - last) / 1000;
+      if (last !== null && seconds < 1) measure(time - last);
+      last = time;
+      if (size.width) {
+        world.step(seconds, now, size);
+        draw(screen, trails, world, now, size, Math.min(0.05, seconds));
+      }
+      write(now);
+    } catch (error) {
+      console.error(error);
+      return close();
+    }
+    if (isStopped()) last = null;
+    else frame = requestAnimationFrame(show);
+  };
+
+  return {
+    refreshed() {
+      if (broken) return;
+      const shown = isShown();
+      root.classList.toggle('chamber', shown);
+      if (shown && !frame) frame = requestAnimationFrame(show);
+    },
+    told(moment) {
+      if (moment === 'discharge' && frame) world.discharge();
+    },
+  };
+}

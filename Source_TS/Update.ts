@@ -1,3 +1,4 @@
+import { bridge } from './Bridge';
 import { checkTab, stageResetType } from './Check';
 import { changeSubtab } from './Hotkeys';
 import Overlimit from './Limit';
@@ -670,6 +671,7 @@ export const numbersUpdate = (ignoreOffline = false) => {
 
 export const visualUpdate = (ignoreOffline = false) => {
     if (global.offline.active && !ignoreOffline) { return; }
+    try { bridge.refreshed(); } catch { /* The game goes on without it */ }
     checkProgress();
     const tab = global.tabs.current;
     const subtab = global.tabs[tab].current;
