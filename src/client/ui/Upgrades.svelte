@@ -9,6 +9,8 @@
     particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
     drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], clouds: ['reset0Main'],
     dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], rank: ['reset0Main'],
+    brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
+    mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
     all: ['building1', 'building2', 'building3', 'building4', 'building5'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
@@ -68,7 +70,7 @@
   const toGo = ({ missing }: Line): string => shop.price(missing > 1 ? Math.ceil(missing) : missing);
   const label = (line: Line): string => {
     const price = `${shop.price(line.cost)} ${shop.seen.currency}`;
-    if (line.state === 'owned') return `${line.name}, owned`;
+    if (line.state === 'owned') return `${line.name}, ${line.waits ? 'works after the next Collapse' : 'owned'}`;
     if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail ?? 'Not yet'}`;
     return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${toGo(line)} missing` : ''}`;
   };
@@ -111,6 +113,24 @@
       <circle class="bone" cx="12" cy="12" r="4.5" /><ellipse class="cold" cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-25 12 12)" /><circle class="full" cx="21" cy="8" r="2" />
     {:else if affects === 'rank'}
       <path class="hot" d="m5 11 7-6 7 6M5 18l7-6 7 6" />
+    {:else if affects === 'brown'}
+      <circle class="hot" cx="12" cy="12" r="4" /><path class="bone" d="M12 3v2M12 19v2M3 12h2M19 12h2" />
+    {:else if affects === 'sequence'}
+      <circle class="full" cx="12" cy="12" r="4.5" /><path class="hot" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+    {:else if affects === 'supergiant'}
+      <circle class="hot" cx="12" cy="12" r="9" /><circle class="full" cx="12" cy="12" r="5" />
+    {:else if affects === 'hypergiant'}
+      <circle class="cold water" cx="12" cy="12" r="6" /><path class="cold" d="M12 1v3M12 20v3M1 12h3M20 12h3" />
+    {:else if affects === 'stars'}
+      <path class="bone" d="M8 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6z" /><path class="hot" d="M17.5 13c.4 2.7 1.3 3.6 4 4-2.7.4-3.6 1.3-4 4-.4-2.7-1.3-3.6-4-4 2.7-.4 3.6-1.3 4-4z" />
+    {:else if affects === 'mass'}
+      <circle class="full" cx="12" cy="12" r="3" /><path class="hot" d="M12 1v5M10 4l2 2 2-2M12 23v-5M10 20l2-2 2 2M1 12h5M4 10l2 2-2 2M23 12h-5M20 10l-2 2 2 2" />
+    {:else if affects === 'giant'}
+      <circle class="hot" cx="12" cy="12" r="9" /><path class="bone" d="M8 9h.1M14 8h.1M11 13h.1M16 13h.1M9 17h.1" />
+    {:else if affects === 'neutron'}
+      <circle class="cold water" cx="12" cy="12" r="3" /><path class="cold" d="m14 10 6-7M14.5 11l7-5M10 14l-6 7M9.5 13l-7 5" />
+    {:else if affects === 'hole'}
+      <circle class="bone" cx="12" cy="12" r="4.5" /><path class="hot" d="M7.5 11C3 12 1 14 2 15.500c2 2 18-1 20-5C23 8.5 20 8.5 16.5 10" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}
@@ -137,6 +157,7 @@
     >
       {#if line.state === 'owned'}
         ✓ {line.max > 1 ? 'Max' : 'Owned'}
+        {#if line.waits}<small>after Collapse</small>{/if}
       {:else}
         {shop.price(line.cost)}
         <small>{line.state === 'ready' ? (line.many ? 'Buy max' : 'Buy') : line.state === 'locked' ? 'Locked' : `${toGo(line)} to go`}</small>
@@ -159,7 +180,7 @@
     <section id="chamberUpgrades" aria-label="Upgrades">
       <div class="inside">
         <header>
-          <p class="energy"><b>{shop.price(shop.seen.money)}</b> {shop.seen.currency}</p>
+          <p class="energy"><b>{shop.seen.has}</b> {shop.seen.currency}</p>
           <button type="button" aria-disabled={!shop.ready} onclick={buyAll} onpointerdown={(event) => hold(event, buyAll)} onpointerleave={release}>Buy all ready</button>
           <p>{shop.hint}</p>
           {#each ['toggleHover0', 'toggleMax0'] as id (id)}

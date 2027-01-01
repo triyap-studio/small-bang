@@ -1,9 +1,7 @@
 /** What the list of upgrades says in Accretion: facts of the game in, lines out. No page and no game here. */
 
-import { says, TITLES, write, type Item, type Line, type Titles, type Words } from './upgrades.ts';
+import { grows, says, TITLES, write, type Item, type Line, type Pair, type Titles, type Words } from './upgrades.ts';
 
-/** Now, then with one more level, or null at the last one. */
-export type Pair = [string, string | null];
 export interface DustFacts {
   mass: number;
   /** "Max create" counts now. */
@@ -42,7 +40,6 @@ export interface DustFacts {
   };
 }
 
-const grows = (what: string, [now, then]: Pair): string => `${what} ×${now}${then === null ? '' : ` → ×${then}`}`;
 const each = ([now, then]: Pair): string => `×${now}${then === null ? '' : ` → ×${then}`} each`;
 /** In the order one can afford them. */
 const WORDS: Record<string, Words<DustFacts['numbers']>> = {

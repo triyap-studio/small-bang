@@ -1,8 +1,9 @@
 /** What the list of upgrades says: facts of the game in, lines out. No page and no game here. */
 
-export type Kind = 'upgrades' | 'researchesExtra' | 'researches' | 'ASR';
+export type Kind = 'upgrades' | 'elements' | 'researchesExtra' | 'researches' | 'ASR';
 /** What an upgrade improves. */
-export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'dust' | 'planetesimal' | 'protoplanet' | 'satellite' | 'rank' | 'all';
+export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'dust' | 'planetesimal' | 'protoplanet' | 'satellite' | 'rank'
+  | 'brown' | 'sequence' | 'supergiant' | 'hypergiant' | 'stars' | 'mass' | 'giant' | 'neutron' | 'hole' | 'all';
 /** One thing to buy, as the game knows it. */
 export interface Item {
   kind: Kind;
@@ -16,6 +17,8 @@ export interface Item {
   scaling: number;
   /** The game lets it be bought, given enough of what pays for it. */
   open: boolean;
+  /** Bought, but it works only after the next Collapse. */
+  waits?: boolean;
 }
 export interface Facts {
   energy: number;
@@ -50,6 +53,10 @@ export interface Line extends Item {
   /** Several levels would be bought at once. */
   many: boolean;
 }
+
+/** Now, then with one more level, or null at the last one. */
+export type Pair = [string, string | null];
+export const grows = (what: string, [now, then]: Pair): string => `${what} ×${now}${then === null ? '' : ` → ×${then}`}`;
 
 /** What the game does not say as plainly. The same lines are always as tall: a detail is there in every state, or never. */
 export interface Words<N> { affects: Affects; effect: (numbers: N) => string; detail?: (numbers: N) => string; needs?: string; /** Does nothing without this one. */ after?: string }
@@ -101,7 +108,7 @@ const WORDS: Record<string, Said> = {
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto ? `Next: ${auto}` : 'All three')),
 };
 export type Titles = Record<Kind, string>;
-export const TITLES: Titles = { upgrades: 'Upgrades', researchesExtra: 'Clouds', researches: 'Researches', ASR: 'Automation' };
+export const TITLES: Titles = { upgrades: 'Upgrades', elements: 'Elements', researchesExtra: 'Clouds', researches: 'Researches', ASR: 'Automation' };
 /** Shown from the start: up to Superposition, which opens the others. */
 const FIRST = ['upgrades2', 'upgrades3', 'upgrades4', 'upgrades5'];
 
@@ -109,7 +116,8 @@ export function lines({ energy, free, max, superposition, items, numbers }: Fact
   return write(items, WORDS, numbers, { has: energy, free, max, multiplies: false }, (id) => superposition || FIRST.includes(id));
 }
 
-export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state }) => state === 'owned').map(({ id }) => id));
+/** One that waits stays where it was bought, to say so. */
+export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state, waits }) => state === 'owned' && !waits).map(({ id }) => id));
 
 /** The lines on the list after a purchase: those that were there, and what it unlocked. What was still waiting waits on. */
 export const revealed = (known: ReadonlySet<string>, before: ReadonlySet<string>, now: ReadonlySet<string>): Set<string> =>
