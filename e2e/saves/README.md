@@ -6,6 +6,7 @@ Each one is a new game with a few values changed, loaded in the original, then p
 
 | Save | What it is for |
 | --- | --- |
+| `new` | A game that just started, untouched, for the unit tests |
 | `stage1` | Microworld, ready for a Stage reset |
 | `stage2` | Submerged, ready for Vaporization |
 | `stage3` | Accretion, ready for the next Rank |

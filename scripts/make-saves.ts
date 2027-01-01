@@ -12,6 +12,7 @@ const fill = (list: number[], value: number): void => { list.fill(value); };
 
 /** Where each save starts from: a new game with these values changed, as the developer mode of the original does. */
 const RECIPES: Record<string, { minutes: number; stages?: number[]; change: (save: Save) => void }> = {
+  new: { minutes: 0, change() {} },
   stage1: { minutes: 2, change(save) { save.progress.main = 2; fill(save.upgrades[1], 1); have(save, 1, 0, '1e30'); have(save, 1, 3, '2e21'); } },
   stage2: { minutes: 2, change(save) { save.stage.current = save.stage.active = 2; save.stage.resets = 1; save.progress.main = 3; have(save, 2, 0, '1e12'); have(save, 2, 1, '1e14'); } },
   stage3: { minutes: 2, change(save) { save.stage.current = save.stage.active = 3; save.stage.resets = 2; save.progress.main = 5; save.accretion.rank = 1; have(save, 3, 0, '1e12'); } },
