@@ -5,8 +5,13 @@ import { press, ready } from './helpers.ts';
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
 /** The narrowest screen, with Microworld's chamber, then with the save that shows every tab. */
-test('everything reads well on a phone', async ({ context }) => {
-  await Promise.all(['stage1', 'vacuum'].map(async (save) => look(await context.newPage(), save)));
+test('everything reads well on a phone', async ({ browser }) => {
+  // Each in its own browser: they would share their saves.
+  await Promise.all(['stage1', 'vacuum'].map(async (save) => {
+    const context = await browser.newContext();
+    await look(await context.newPage(), save);
+    await context.close();
+  }));
 });
 
 const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'reset0Button', 'reset1Button', 'makeAllStructures', 'toggleAll'];

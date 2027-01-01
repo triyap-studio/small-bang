@@ -42,6 +42,9 @@ export async function open(page: Page, url: string, save?: string, at = START): 
       mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
       return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
     };
+    // Half an hour goes by in a moment: one picture a second is enough, and the chamber still runs.
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 1000);
+    window.cancelAnimationFrame = (id) => clearTimeout(id);
     if (value !== undefined && localStorage.getItem('fundamentalSave') === null) localStorage.setItem('fundamentalSave', value);
   }, save);
   await page.goto(url);
