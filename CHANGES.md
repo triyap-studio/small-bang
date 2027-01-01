@@ -15,4 +15,6 @@ No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
 - `Source_TS/Stage.ts` (next to each announcement for screen readers, and in `buyBuilding` when a purchase is refused) and
   `Source_TS/Special.ts` (`progressUp`): one `tell(…)` each, for sounds.
 - `Source_TS/Special.ts` (`setTheme`) and `index.html` (one more stylesheet, `public/theme.css`): our colours and type. "Quantum" keeps its own colours.
+- `Source_TS/Bridge.ts` and `Source_TS/Update.ts` (`visualUpdate`), `index.html` (one more stylesheet, `public/chamber.css`): tells our code when
+  the screen was refreshed, for the animated chamber of Microworld.
 - Removed: `package-lock.json` and the original's GitHub workflows, replaced by ours.

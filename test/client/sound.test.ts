@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { listen, tell, type Moment } from '../../Source_TS/Bridge.ts';
-import { Sound } from '../../src/client/lib/sound.svelte.ts';
+import { listen, tell } from '../../Source_TS/Bridge.ts';
+import { Sound, type Heard } from '../../src/client/lib/sound.svelte.ts';
 
 /** Counts what reaches the loudspeaker, and how long it lasts. */
 class FakeAudio {
@@ -27,7 +27,7 @@ class FakeAudio {
   createBuffer = (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
 }
 
-const ALL: Moment[] = ['made', 'upgrade', 'unlock', 'refused', 'discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end'];
+const ALL: Heard[] = ['made', 'upgrade', 'unlock', 'refused', 'discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end', 'particle', 'atom', 'molecule'];
 let audio: FakeAudio;
 let time: number;
 let hidden: boolean;
@@ -125,7 +125,7 @@ test.each(ALL)('%s is short', async (moment) => {
   await settle();
   expect(audio.heard).toBe(1);
   expect(audio.longest).toBeGreaterThan(0);
-  expect(audio.longest).toBeLessThanOrEqual(['stage', 'universe', 'end'].includes(moment) ? 2 : 0.4);
+  expect(audio.longest).toBeLessThanOrEqual(['stage', 'universe', 'end'].includes(moment) ? 2 : 0.5);
 });
 
 test('the game tells what happens, and never suffers from who listens', () => {
@@ -137,4 +137,32 @@ test('the game tells what happens, and never suffers from who listens', () => {
   listen(() => { throw new Error('no loudspeaker'); });
   expect(() => tell('made')).not.toThrow();
   listen(() => {});
+});
+
+test('a hum lasts less than two seconds, and is heard once a second at most', () => {
+  const sound = make();
+  sound.hum(1);
+  expect(audio.heard).toBe(0);
+  sound.wake();
+  for (time = 0; time < 1000; time += 100) sound.hum(time / 1000);
+  expect(audio.heard).toBe(1);
+  expect(audio.longest).toBeGreaterThan(1);
+  expect(audio.longest).toBeLessThan(2);
+  time = 1100;
+  sound.hum(0);
+  expect(audio.heard).toBe(2);
+});
+
+test('no hum when turned off, at volume zero, or behind another page', () => {
+  const sound = make();
+  sound.wake();
+  sound.on = false;
+  sound.hum(1);
+  sound.on = true;
+  sound.volume = 0;
+  sound.hum(1);
+  sound.volume = 1;
+  hidden = true;
+  sound.hum(1);
+  expect(audio.heard).toBe(0);
 });

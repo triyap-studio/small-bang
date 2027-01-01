@@ -63,7 +63,17 @@ async function start(): Promise<void> {
   mount(Account, { target: settings, anchor: settings.firstElementChild!, props: { cloud, slot: bridge.slot } });
   const sound = new Sound({ box: browserBox, now: () => performance.now(), hidden: () => document.hidden, context: () => new AudioContext() });
   for (const press of ['pointerdown', 'keydown']) document.addEventListener(press, () => { sound.wake(); cloud.touched(); }, { capture: true, passive: true });
-  listen((moment) => sound.play(moment));
+  const chamber = (await import('./chamber/chamber.ts')).openChamber();
+  listen((moment) => {
+    chamber?.told(moment);
+    const heard = chamber?.named(moment) ?? moment;
+    sound.play(heard);
+    if (chamber && heard !== moment) sound.hum(chamber.charge());
+  });
+  if (chamber) {
+    bridge.refreshed = () => chamber.refreshed();
+    chamber.refreshed();
+  }
   mount(Volume, { target: settings, anchor: settings.children[1]!, props: { sound } });
   mount(Mute, { target: document.body, props: { sound } });
   mount(Credits, { target: settings });
