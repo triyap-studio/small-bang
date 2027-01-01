@@ -189,10 +189,11 @@ function stamp(on: Screen, track: Track, from: number, to: number, alpha: number
 
 /** Tracks stay on their own canvas, where they fade slowly. */
 function drawTrails(on: Screen, world: World, { width, height }: Size, seconds: number): void {
+  if (world.missed) on.clearRect(0, 0, width, height);
   const cleared = world.bolt?.age ?? world.sweep;
   on.globalCompositeOperation = 'destination-out';
   on.fillStyle = '#000';
-  on.globalAlpha = Math.min(1, seconds * (cleared !== null && world.calm ? 3 : 0.2 + Math.min(0.5, world.tracks.length * 0.018)));
+  on.globalAlpha = world.fading.now(seconds, cleared !== null && world.calm ? 3 : 0.2 + Math.min(0.5, world.tracks.length * 0.018));
   on.fillRect(0, 0, width, height);
   on.globalAlpha = 1;
   if (cleared !== null && !world.calm) on.fillRect(0, 0, width * Math.min(1, cleared / 0.55), height);

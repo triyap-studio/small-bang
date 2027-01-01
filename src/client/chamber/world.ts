@@ -72,6 +72,20 @@ export function along(track: Pick<Track, 'x' | 'y' | 'r' | 'angle' | 'turn'>, do
 
 export const scale = ({ width }: Size): number => Math.max(0.62, Math.min(1, width / 760));
 
+/** A canvas counts opacity to 255: a fade too small for one picture would never end. It is saved up instead. */
+const LEAST_FADE = 0.08;
+export class Fading {
+  #owed = 0;
+  /** What to take away now, from 0 to 1, for a fade of `rate` a second. */
+  now(seconds: number, rate: number): number {
+    this.#owed += seconds * rate;
+    if (this.#owed < LEAST_FADE) return 0;
+    const due = Math.min(1, this.#owed);
+    this.#owed = 0;
+    return due;
+  }
+}
+
 export class World {
   /** Reduced motion. */
   calm = false;
@@ -84,6 +98,9 @@ export class World {
   sweep: number | null = null;
   charge = 0;
   time = 0;
+  /** Nobody was looking until now: whatever was drawn before is over. */
+  missed = false;
+  readonly fading = new Fading();
   /** What the last great change took away, still fading. */
   gone: { made: number[]; age: number } | null = null;
   /** When each body last swelled, in the world's time: `atom0`, `molecule2`… */
@@ -104,7 +121,13 @@ export class World {
     const told = this.#told;
     this.#before = now;
     this.#told = false;
-    if (seconds > AWAY) return;
+    this.missed = seconds > AWAY;
+    if (this.missed) {
+      this.bolt = this.sweep = this.gone = null;
+      this.tracks = [];
+      this.quarks = [];
+      return;
+    }
     this.time += seconds;
 
     const what = change(before, now);

@@ -1,7 +1,7 @@
 # Stage 1, animated screen
 
-Status: waiting for the user's approval. The look and the movement were approved on the playable mockup of 2027-01-01
-(`2027-01-01-stage-1-mockup.html`, throwaway code, sample numbers). "My call" marks what the user has not confirmed.
+Status: approved on 2027-01-01. The look and the movement were approved on the playable mockup of 2027-01-01
+(throwaway code, deleted since). "My call" marks what the user has not confirmed.
 
 Completes [the main design](2027-01-01-small-bang-design.md), whose rules all apply.
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { bodies, change, charge, World, type Reading } from '../../src/client/chamber/world.ts';
+import { bodies, change, charge, Fading, World, type Reading } from '../../src/client/chamber/world.ts';
 
 const reading = (over: Partial<Reading> = {}): Reading => ({ made: [24, 9, 3], have: [194, 31, 3], energy: 129, next: 150, goals: 0, discharge: true, ...over });
 const EMPTY = reading({ made: [0, 0, 0], have: [0, 0, 0], energy: 0 });
@@ -26,6 +26,23 @@ test('a change is told from two readings', () => {
   expect(change(reading(), reading({ made: [25, 9, 3] }))).toBe('made');
   expect(change(reading(), reading({ made: [0, 0, 0] }))).toBe('sweep');
   expect(change(reading(), reading({ goals: 1, made: [0, 0, 0] }))).toBe('sweep');
+});
+
+test.each([30, 60, 120, 240])('old tracks end up gone at %i pictures a second, though a canvas only counts to 255', (rate) => {
+  const fading = new Fading();
+  let left = 255;
+  for (let frame = 0; frame < rate * 40; frame++) left = Math.round(left * (1 - fading.now(1 / rate, 0.2)));
+  expect(left).toBeLessThanOrEqual(8);
+});
+
+test('the fade takes the same time at any speed', () => {
+  const after = (rate: number): number => {
+    const fading = new Fading();
+    let left = 1;
+    for (let frame = 0; frame < rate * 4; frame++) left *= 1 - fading.now(1 / rate, 0.2);
+    return left;
+  };
+  expect(Math.abs(after(30) - after(240))).toBeLessThan(0.08);
 });
 
 describe('the world', () => {
@@ -106,6 +123,15 @@ describe('the world', () => {
     world.step(600, EMPTY, SIZE);
     expect([world.bolt, world.sweep]).toEqual([null, null]);
     expect(world.tracks.length).toBeLessThanOrEqual(before + 1);
+  });
+
+  test('what was going on when one left is over when one comes back', () => {
+    run(3, () => reading());
+    world.discharge();
+    world.step(1 / 60, EMPTY, SIZE);
+    expect(world.missed).toBe(false);
+    world.step(600, EMPTY, SIZE);
+    expect([world.bolt, world.sweep, world.gone, world.tracks, world.quarks, world.missed]).toEqual([null, null, null, [], [], true]);
   });
 
   test('reduced motion: no quark flies', () => {

@@ -107,7 +107,7 @@ export function openChamber(): Chamber | null {
     broken = true;
     cancelAnimationFrame(frame);
     resized.disconnect();
-    root.classList.remove('chamber');
+    root.classList.remove('chamber', 'chamberDischarge');
     section.remove();
     gauge.remove();
   };
@@ -119,6 +119,7 @@ export function openChamber(): Chamber | null {
     const full = charge(now);
     arc.setAttribute('stroke-dasharray', `${full * AROUND} ${AROUND}`);
     reset.classList.toggle('full', full === 1);
+    root.classList.toggle('chamberDischarge', now.discharge);
   };
 
   const measure = (ms: number): void => {
