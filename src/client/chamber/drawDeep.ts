@@ -139,7 +139,7 @@ function drawBody(on: Screen, body: Body, deep: Deep, centre: Point, size: Size)
     const near = deep.leaning * 0.3;
     at = [at[0] + (size.width / 2 - at[0]) * near, at[1] + (size.height * 0.62 - at[1]) * near];
   }
-  const r = body.r * unit * (falls ? 1 - falls ** 2 : 0.5 + 0.5 * seen);
+  const r = body.r * unit * (falls ? 1 - falls ** 2 : deep.calm ? 1 : 0.5 + 0.5 * seen);
   if (r <= 0.3) return;
   on.save();
   on.translate(...at);

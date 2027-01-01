@@ -170,7 +170,7 @@ function drawStar(on: Screen, star: Star, { white }: StarReading, time: number, 
   const unit = Math.max(0.7, scale(size));
   const own = kind * 5 + index;
   const sway = time ? 2.5 * unit : 0;
-  const r = star.r * unit * falling(falls) * (0.6 + 0.4 * seen);
+  const r = star.r * unit * falling(falls) * (time ? 0.6 + 0.4 * seen : 1);
   if (r <= 0.05) return;
   on.save();
   on.translate(star.x * size.width + Math.sin(time * 0.23 + own) * sway, star.y * size.height + Math.cos(time * 0.19 + own * 2) * sway);

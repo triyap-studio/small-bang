@@ -105,7 +105,7 @@ html:is(.stars, .deep) #specials p > span:first-child { font-size: 1.2rem; font-
 html.deep :is(#building2, #building3) .hasTitle { font-size: 0; }
 html.deep :is(#building2, #building3) .hasTitle > span:first-child { display: none; }
 html.deep :is(#building2, #building3) .hasTitle > span { font-size: 0.86rem; }
-html.deep :is(#building2, #building3) .hasTitle > span::before { content: "Stars ×"; color: #98a2b0; }
+html.deep :is(#building2, #building3) .hasTitle > span::before { content: "Blue hypergiants ×"; color: #98a2b0; }
 html.deep #building3 .hasTitle > span::before { content: "Nebulas and clusters ×"; }
 html.deep #mergeSwap { min-width: 44px; height: auto; min-height: 44px; }
 html.chamber #buildingToggles { flex: 1 0 100%; margin-top: 10px; }

@@ -59,6 +59,13 @@ describe('the field', () => {
     run(AFTER, 3);
     expect(deep.points).toBe(0);
   });
+  test('stars that fell in do not come back', () => {
+    deep.step(Infinity, reading({ stars: 1e30 }), SIZE);
+    expect(deep.points).toBe(170);
+    deep.step(0.05, AFTER, SIZE);
+    while (deep.falling) deep.step(0.05, AFTER, SIZE);
+    expect(deep.points).toBe(0);
+  });
   test('a second one in the same second only fades', () => {
     deep.step(Infinity, reading(), SIZE);
     deep.step(0.05, AFTER, SIZE);

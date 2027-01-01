@@ -100,7 +100,10 @@ export class Deep {
       this.#populate(now, true);
       return;
     }
+    const fell = this.falling > 0;
     this.time += seconds;
+    // The stars went into the new Galaxy: others come one by one.
+    if (fell && !this.falling) this.points = 0;
 
     if (now.galaxies > before.galaxies) this.#fall(now.galaxies);
     else if (now.selfMade < before.selfMade && now.galaxies >= before.galaxies && !this.calm) this.#leant = this.time;
