@@ -1,12 +1,15 @@
 import { mount } from 'svelte';
-import { bridge } from '../../Source_TS/Bridge.ts';
+import { bridge, listen } from '../../Source_TS/Bridge.ts';
 import { asideIn } from './lib/aside.ts';
 import { Cloud } from './lib/cloud.svelte.ts';
+import { Sound } from './lib/sound.svelte.ts';
 import { browserBox, claimTab, SAVE } from './lib/storage.ts';
 import Account from './ui/Account.svelte';
 import Choose from './ui/Choose.svelte';
 import Credits from './ui/Credits.svelte';
 import Elsewhere from './ui/Elsewhere.svelte';
+import Mute from './ui/Mute.svelte';
+import Volume from './ui/Volume.svelte';
 
 const LOOK_MS = 5000;
 const SEND_MS = 60_000;
@@ -58,6 +61,11 @@ async function start(): Promise<void> {
 
   const settings = document.getElementById('settingsSubtabSettings')!;
   mount(Account, { target: settings, anchor: settings.firstElementChild!, props: { cloud, slot: bridge.slot } });
+  const sound = new Sound({ box: browserBox, now: () => performance.now(), hidden: () => document.hidden, context: () => new AudioContext() });
+  for (const press of ['pointerdown', 'keydown']) document.addEventListener(press, () => sound.wake(), { capture: true, passive: true });
+  listen((moment) => sound.play(moment));
+  mount(Volume, { target: settings, anchor: settings.children[1]!, props: { sound } });
+  mount(Mute, { target: document.body, props: { sound } });
   mount(Credits, { target: settings });
   mount(Choose, { target: document.body, props: { cloud } });
   document.addEventListener('visibilitychange', () => void (document.hidden ? cloud.leave() : cloud.back()));

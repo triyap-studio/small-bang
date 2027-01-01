@@ -11,3 +11,14 @@ export const bridge = {
     /** Called when player has erased the first slot, right before the page is reloaded */
     deleted: (): void => undefined
 };
+
+/** What can be heard: an action of the player, or a rare moment. Never what autos do */
+export type Moment = 'made' | 'upgrade' | 'unlock' | 'refused' | 'discharge' | 'vaporization' | 'rank' | 'collapse' |
+    'galaxy' | 'merge' | 'nucleation' | 'stage' | 'universe' | 'end';
+
+let hear: null | ((moment: Moment) => void) = null;
+export const listen = (heard: (moment: Moment) => void) => { hear = heard; };
+/** Must never change or delay the game, even when whoever listens fails */
+export const tell = (moment: Moment) => {
+    try { hear?.(moment); } catch { /* Silence */ }
+};

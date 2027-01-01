@@ -7,6 +7,7 @@ import { Confirm, Notify, enterQuantum, enterUltravoid, errorNotify, globalSave,
 import type { calculateEffectsType } from './Types';
 import { format, numbersUpdate, stageUpdate, switchTab, visualUpdate } from './Update';
 import { gameSpeed } from './Speed';
+import { tell } from './Bridge';
 
 /** Normal game tick, everything calculated in milliseconds */
 export const timeUpdate = (tick: number, timeWarp: null | number = null) => {
@@ -1140,7 +1141,10 @@ export const buyBuilding = (index: number, stageIndex: number, howMany = player.
     }
 
     const total = calculateBuildingsCost(index, stageIndex);
-    if (total.moreThan(budget)) { return; }
+    if (total.moreThan(budget)) {
+        if (!auto) { tell('refused'); }
+        return;
+    }
 
     let afford = 1;
     if (howMany !== 1) {
@@ -1149,14 +1153,20 @@ export const buyBuilding = (index: number, stageIndex: number, howMany = player.
             afford = Math.floor(budget.divide(total).log(scaling).toNumber()) + 1;
 
             if (howMany > 0) {
-                if (afford < howMany) { return; }
+                if (afford < howMany) {
+                    if (!auto) { tell('refused'); }
+                    return;
+                }
                 afford = howMany;
             }
         } else {
             afford = Math.floor(budget.multiply(scaling - 1).divide(total).plus(1).log(scaling).toNumber());
 
             if (howMany > 0) {
-                if (afford < howMany) { return; }
+                if (afford < howMany) {
+                    if (!auto) { tell('refused'); }
+                    return;
+                }
                 afford = howMany;
             }
             if (afford > 1) { total.multiply(new Overlimit(scaling).power(afford).minus(1).divide(scaling - 1)); }
@@ -1204,6 +1214,7 @@ export const buyBuilding = (index: number, stageIndex: number, howMany = player.
 
         if (!auto) {
             numbersUpdate();
+            tell('made');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `Made ${format(afford)} '${global.buildingsInfo.name[stageIndex][index]}'`; }
         }
     } else /*if (stageIndex === 5 && index === 3)*/ {
@@ -1218,6 +1229,7 @@ export const buyBuilding = (index: number, stageIndex: number, howMany = player.
         awardMilestone(1, 5);
         if (!auto) {
             numbersUpdate();
+            tell('galaxy');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Galaxy reset'; }
         }
     }
@@ -1323,6 +1335,7 @@ export const buyVerse = (index: number, auto = false): boolean => {
         if ((player.toggles.normal[0] && !player.inflation.vacuum) || player.stage.active < 6) { setActiveStage(1); }
         resetVacuum(1);
     } else { endReset(true); }
+    if (!auto) { tell(index === 0 ? 'universe' : 'end'); }
     if (!auto && globalSave.SRSettings[0]) { getId('SRMain').textContent = `Caused ${index === 0 ? 'Universe' : 'Multiverse'} reset`; }
     return true;
 };
@@ -1481,6 +1494,7 @@ export const buyUpgrades = (upgrade: number, stageIndex: number, type: 'upgrades
         }
         if (!auto) {
             global.automatization.autoU[stageIndex] = [];
+            tell('upgrade');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `New Upgrade '${pointer.name[upgrade]}', has been created`; }
         }
     } else if (type === 'researches' || type === 'researchesExtra') {
@@ -1576,6 +1590,7 @@ export const buyUpgrades = (upgrade: number, stageIndex: number, type: 'upgrades
         assignUpgradeCost(upgrade, stageIndex, type);
         if (!auto) {
             global.automatization[type === 'researches' ? 'autoR' : 'autoE'][stageIndex] = [];
+            tell('upgrade');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `Level increased ${level[upgrade] >= pointer.max[upgrade] ? 'and maxed at' : 'to'} ${format(level[upgrade])} for the '${pointer.name[upgrade]}' ${type === 'researches' ? 'Stage' : specialHTML.researchExtraDivHTML[player.stage.active]} Research`; }
         }
     } else if (type === 'researchesAuto' || type === 'ASR') {
@@ -1616,6 +1631,7 @@ export const buyUpgrades = (upgrade: number, stageIndex: number, type: 'upgrades
                 }
             }
         }
+        if (!auto) { tell('upgrade'); }
         if (!auto && globalSave.SRSettings[0]) { getId('SRMain').textContent = `Level increased ${level[upgrade] >= pointer.max[upgrade] ? 'and maxed at' : 'to'} ${format(level[upgrade])} for the '${type === 'ASR' ? pointer.name : pointer.name[upgrade]}' automatization Research`; }
     } else if (type === 'elements') {
         let level = player.elements[upgrade];
@@ -1657,6 +1673,7 @@ export const buyUpgrades = (upgrade: number, stageIndex: number, type: 'upgrades
                 assignMaxLevel(3, 5, 'researchesExtra', true);
             }
         }
+        if (!auto) { tell('upgrade'); }
         if (!auto && globalSave.SRSettings[0]) { getId('SRMain').textContent = `New Element '${global.elementsInfo.name[upgrade]}' ${player.elements[upgrade] >= 1 ? 'obtained' : 'awaiting activation'}`; }
     }
 
@@ -1838,6 +1855,7 @@ export const buyStrangeness = (upgrade: number, stageIndex: number, type: 'stran
         } else if (player.verses[0].current < 13) { assignBuildingsProduction.strange0(); }
         if (!auto) {
             global.automatization.autoS = [];
+            tell('upgrade');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `Level increased ${strangeness[upgrade] >= pointer.max[upgrade] ? 'and maxed at' : 'to'} ${format(strangeness[upgrade])} for the '${pointer.name[upgrade]}' ${global.stageInfo.word[stageIndex]} Strangeness`; }
         }
     } else if (type === 'inflation') {
@@ -1904,6 +1922,7 @@ export const buyStrangeness = (upgrade: number, stageIndex: number, type: 'stran
         }
         assignUpgradeCost(upgrade, stageIndex, 'inflation');
         if (!auto) {
+            tell('upgrade');
             if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `Level increased ${tree[upgrade] >= pointer.max[upgrade] ? 'and maxed at' : 'to'} ${format(tree[upgrade])} for the '${pointer.name[upgrade]}' Inflation`; }
         }
     }
@@ -1939,6 +1958,7 @@ export const inflationRefundUser = async(noConfirmation = false, loadout = false
     if (!loadout) {
         numbersUpdate();
         loadoutsFinal([]);
+        tell('upgrade');
         if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Inflatons have been refunded'; }
     }
     return true;
@@ -2488,6 +2508,7 @@ export const endResetUser = async(multiverse = false) => {
     if (!multiverse) {
         endReset();
         numbersUpdate();
+        tell('end');
         if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused End reset'; }
     } else { buyVerse(1); } //Does extra checks, but doesn't notify if gets canceled
 };
@@ -2615,6 +2636,7 @@ export const stageResetUser = async() => {
         }
     }
     stageResetReward(active);
+    tell('stage');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Stage reset'; }
 };
 
@@ -2821,6 +2843,7 @@ export const dischargeResetUser = async() => {
 
     dischargeReset();
     numbersUpdate();
+    tell('discharge');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Discharge reset'; }
 };
 
@@ -2880,6 +2903,7 @@ export const vaporizationResetUser = async() => {
 
     vaporizationReset();
     numbersUpdate();
+    tell('vaporization');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Vaporization reset'; }
 };
 
@@ -2938,6 +2962,7 @@ export const rankResetUser = async() => {
     rankReset(player.accretion.rank === 0);
     numbersUpdate();
     if (player.stage.active === 3) { visualUpdate(); }
+    tell('rank');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = `Increased Rank to '${global.accretionInfo.rankName[player.accretion.rank]}'`; }
 };
 
@@ -3067,6 +3092,7 @@ export const collapseResetUser = async() => {
 
     collapseReset();
     numbersUpdate();
+    tell('collapse');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Collapse reset'; }
 };
 
@@ -3164,6 +3190,7 @@ export const mergeResetUser = async() => {
 
     mergeReset(!stable);
     numbersUpdate();
+    tell('merge');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = stable ? 'Merged Galaxies' : 'Decayed Vacuum'; }
 };
 
@@ -3246,6 +3273,7 @@ export const nucleationResetUser = async() => {
 
     nucleationReset();
     numbersUpdate();
+    tell('nucleation');
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = 'Caused Nucleation reset'; }
 };
 

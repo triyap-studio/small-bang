@@ -5,6 +5,7 @@ import { global, player, prepareVacuum, updatePlayer } from './Player';
 import { assignResetInformation, setActiveStage } from './Stage';
 import type { Quantum, globalSaveType, hotkeysList, numbersList, specialHTMLType } from './Types';
 import { format, numbersUpdate, stageUpdate, switchTab, visualProgressUnlocks, visualUpdate } from './Update';
+import { tell } from './Bridge';
 
 export const globalSave: globalSaveType = {
     intervals: {
@@ -1678,6 +1679,7 @@ export const checkProgress = () => {
 const progressUp = (newValue: number, event = null as null | number) => {
     const old = player.progress.main;
     player.progress.main = newValue;
+    if (!global.offline.active) { tell('unlock'); }
     if (event !== null) { playEvent(event, false); }
     if (old < 6 && newValue >= 6) {
         assignResetInformation.maxRank();
