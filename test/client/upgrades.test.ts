@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { arrange, fitsBeside, hint, lines, turned, type Facts, type Item } from '../../src/client/chamber/upgrades.ts';
+import { arrange, fitsBeside, hint, lines, owned as ownedOnes, type Facts, type Item } from '../../src/client/chamber/upgrades.ts';
 
 const PRICES = { 2: 12, 3: 36, 4: 120, 5: 240, 6: 480, 7: 1600, 8: 3200, 9: 20800 };
 const RESEARCHES = [[600, 200, 5], [2000, 400, 4], [4000, 2000, 8], [4000, 12000, 2], [6000, 4000, 4], [6000, 6000, 3]] as const;
@@ -55,9 +55,9 @@ describe('the state of a line', () => {
   });
   test('what does nothing alone says so', () => {
     const over = { superposition: true };
-    expect(find('researches0', over).detail).toBe('Works once you own Protium');
-    expect(find('researches1', over).detail).toBe('Works once you own Deuterium');
-    for (const id of ['upgrades9', 'researches2', 'researches5']) expect(find(id, over).detail).toBe('Works once you own Tritium');
+    expect(find('researches0', over).detail).toBe('Works with Protium');
+    expect(find('researches1', over).detail).toBe('Works with Deuterium');
+    for (const id of ['upgrades9', 'researches2', 'researches5']) expect(find(id, over).detail).toBe('Works with Tritium');
     expect(find('researches0', { ...over, levels: { upgrades6: 1 } }).detail).toBeNull();
   });
   test('"Buy max" only when two levels are affordable', () => {
@@ -78,12 +78,11 @@ describe('the order', () => {
   const owned = { upgrades2: 1, upgrades3: 1 };
   const shape = (...groups: ReturnType<typeof arrange>) => groups.map(({ title, lines: all }) => [title, ...all.map(({ id }) => id)]);
   test('owned ones go last, except the one just bought', () => {
-    expect(shape(...arrange(lines(facts({ levels: owned })), new Set(['upgrades3'])))).toEqual([['Upgrades', 'upgrades3', 'upgrades4', 'upgrades5'], ['Owned', 'upgrades2']]);
+    expect(shape(...arrange(lines(facts({ levels: owned })), new Set(['upgrades2'])))).toEqual([['Upgrades', 'upgrades3', 'upgrades4', 'upgrades5'], ['Owned', 'upgrades2']]);
+    expect([...ownedOnes(lines(facts({ levels: owned })))]).toEqual(['upgrades2', 'upgrades3']);
   });
-  test('whoever buys it, a line that turns owned is known', () => {
-    const before = lines(facts({ levels: { upgrades2: 1 } }));
-    expect(turned(before, lines(facts({ levels: owned })))).toEqual(['upgrades3']);
-    expect(turned(before, before)).toEqual([]);
+  test('one that is lost stays where it was, as long as it is said to be there', () => {
+    expect(shape(...arrange(lines(facts()), new Set(['upgrades2'])))).toEqual([['Upgrades', 'upgrades3', 'upgrades4', 'upgrades5'], ['Owned', 'upgrades2']]);
   });
   test('no empty group', () => {
     expect(arrange(lines(facts()), new Set()).map(({ title }) => title)).toEqual(['Upgrades']);

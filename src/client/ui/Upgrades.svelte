@@ -6,7 +6,9 @@
   let { shop, failed, changed }: { shop: Shop; failed: (error: unknown) => void; changed: () => void } = $props();
 
   const IMPROVES: Record<Affects, string[]> = {
-    particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'], all: ['building1', 'building2', 'building3'],
+    particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
+    drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], clouds: ['reset0Main'],
+    all: ['building1', 'building2', 'building3', 'building4', 'building5'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
   /** In ms, as the original does it. */
@@ -16,6 +18,8 @@
   const REFRESHED = 1500;
 
   let opened = $state<Record<string, boolean>>({});
+  /** Two stages have a line of the same name. */
+  const key = (line: Line): string => `${shop.seen.stage} ${line.id}`;
   let list = $state<HTMLElement>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,12 +59,12 @@
 
   /** The original's own button, if it is there to be pressed. */
   const original = (id: string): { text: string; press: () => void } | null => {
-    void shop.facts;
+    void shop.seen;
     const button = document.getElementById(id)!;
     return button.style.display === 'none' ? null : { text: button.textContent!, press: () => { button.click(); shop.update(); } };
   };
   const label = (line: Line): string => {
-    const price = `${shop.price(line.cost)} Energy`;
+    const price = `${shop.price(line.cost)} ${shop.seen.currency}`;
     if (line.state === 'owned') return `${line.name}, owned`;
     if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail}`;
     return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${shop.price(Math.ceil(line.missing))} missing` : ''}`;
@@ -82,6 +86,18 @@
       <circle class="full" cx="5" cy="17" r="3" /><circle class="full" cx="12" cy="7" r="3.5" /><circle class="full" cx="19" cy="16" r="3" />
     {:else if affects === 'discharge'}
       <path class="hot" d="M13 2 5 14h6l-1 8 9-13h-6z" />
+    {:else if affects === 'drop'}
+      <path class="cold water" d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" />
+    {:else if affects === 'puddle'}
+      <ellipse class="cold water" cx="12" cy="14" rx="9" ry="4" /><path class="cold" d="M12 4v4M7 6v2M17 6v2" />
+    {:else if affects === 'pond'}
+      <path class="bone" d="M2 9h3c1 7 13 7 14 0h3" /><path class="cold water" d="M5.5 11h13c-2 4-11 4-13 0z" />
+    {:else if affects === 'lake'}
+      <path class="bone" d="M1 7h3c1 13 15 13 16 0h3" /><path class="cold water" d="M4.5 10h15c-2 9-13 9-15 0z" />
+    {:else if affects === 'sea'}
+      <path class="cold" d="M2 8c3-3 5 3 8 0s5 3 12 0M2 13c3-3 5 3 8 0s5 3 12 0M2 18c3-3 5 3 8 0s5 3 12 0" />
+    {:else if affects === 'clouds'}
+      <path class="bone" d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4.5 4.5 0 0 1 0 9z" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}
@@ -92,7 +108,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions (only outlines what the line improves) -->
   <div class="line {line.state}" onpointerenter={(event) => mark(line, event.currentTarget)} onpointerleave={() => mark(null)} onfocusin={(event) => mark(line, event.currentTarget)} onfocusout={() => mark(null)}>
     {@render drawing(line.affects)}
-    <button type="button" class="what" aria-expanded={!!opened[line.id]} onclick={() => { opened[line.id] = !opened[line.id]; }}>
+    <button type="button" class="what" aria-expanded={!!opened[key(line)]} onclick={() => { opened[key(line)] = !opened[key(line)]; }}>
       <b>{line.effect}</b>
       <span>{line.name}</span>
       {#if line.detail}<span class="detail">{line.detail}</span>{/if}
@@ -114,7 +130,7 @@
         {#if line.state === 'short'}<i style:width="{line.filled * 100}%"></i>{/if}
       {/if}
     </button>
-    {#if opened[line.id]}<p>{shop.words(line)}</p>{/if}
+    {#if opened[key(line)]}<p>{shop.words(line)}</p>{/if}
   </div>
 {/snippet}
 
@@ -130,7 +146,7 @@
     <section id="chamberUpgrades" aria-label="Upgrades">
       <div class="inside">
         <header>
-          <p class="energy"><b>{shop.price(shop.facts.energy)}</b> Energy</p>
+          <p class="energy"><b>{shop.price(shop.seen.money)}</b> {shop.seen.currency}</p>
           <button type="button" aria-disabled={!shop.ready} onclick={buyAll} onpointerdown={(event) => hold(event, buyAll)} onpointerleave={release}>Buy all ready</button>
           <p>{shop.hint}</p>
           {#each ['toggleHover0', 'toggleMax0'] as id (id)}
@@ -138,11 +154,11 @@
           {/each}
         </header>
         <div class="list" bind:this={list} role="presentation" onpointerenter={() => { shop.busy = true; }} onpointerleave={(event) => { if (event.pointerType === 'mouse') shop.settle(); }}
-          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null)) shop.settle(); }}>
-          {#each shop.groups as { title, lines } (title)}
-            {#if title === 'Owned'}
+          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null) && !list?.matches(':hover')) shop.settle(); }}>
+          {#each shop.groups as { key: group, title, lines } (group)}
+            {#if group === 'owned'}
               <details>
-                <summary>Owned <em>{lines.length}</em></summary>
+                <summary>{title} <em>{lines.length}</em></summary>
                 {#each lines as line (line.id)}{@render row(line)}{/each}
               </details>
             {:else}
@@ -185,14 +201,15 @@
   .line + .line { border-top: 1px solid #1a2433; }
   .ready { border-left-color: #ffb347; background: #121b29; }
   svg { width: 24px; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .bone { stroke: #e9e4d4; } .cold { stroke: #7fd6e8; } .hot { stroke: #ffb347; } .full { fill: #ffb347; }
+  .bone { stroke: #e9e4d4; } .cold { stroke: #7fd6e8; } .hot { stroke: #ffb347; } .water { fill: #7fd6e844; } .full { fill: #ffb347; }
   .owned svg, .locked svg { opacity: 0.5; }
 
   .what { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0; border: 0; background: none; text-align: left; white-space: normal; line-height: 1.3; color: #e9e4d4; }
   .what b { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
   .what span { color: #98a2b0; font-size: 0.8rem; }
   .what .detail { color: #7fd6e8; }
-  :global(html.beside) .what span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Always one line: what it says changes, and the lines under it must not move. */
+  .what span:not(.levels) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .locked .detail { color: #98a2b0; }
   .owned .what .detail { color: #98a2b0; }
   .owned .what b { color: #98a2b0; font-weight: 400; }

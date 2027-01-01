@@ -27,7 +27,7 @@ offers in this stage can no longer be reached; or when a line moves under the po
 | Has levels | one small mark for each level |
 | Owned | goes to a folded "Owned" section at the end |
 
-- Real numbers where the game gives them: "1.55 → 6.20 a second". An upgrade that does nothing alone says so: "Works once you own Tritium".
+- Real numbers where the game gives them: "1.55 → 6.20 a second". An upgrade that does nothing alone says so: "Works with Tritium".
 - Pressing a line opens it: the game's own full description, with its live numbers.
 - Pointing at a line outlines the structure it improves. Buying makes the matching bodies in the chamber swell.
 - A line just bought stays in place, marked as owned, until the pointer leaves the list, the player presses elsewhere or changes view.
