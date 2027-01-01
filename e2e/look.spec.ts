@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with Microworld's chamber, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of the first two stages, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
@@ -19,14 +19,14 @@ async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
   const save = decode(readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
   // Something has to be for sale.
-  if (name === 'stage1') save.researches[1][1] = 0;
+  if (name !== 'vacuum') save.researches[name === 'stage1' ? 1 : 2][1] = 0;
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);
   await page.waitForTimeout(600);
   await page.evaluate(() => document.getElementById('notifications')!.replaceChildren());
-  await expect(page.locator('#chamber')).toBeVisible({ visible: name === 'stage1' });
-  if (name === 'stage1') {
+  await expect(page.locator('#chamber')).toBeVisible({ visible: name !== 'vacuum' });
+  if (name !== 'vacuum') {
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
       button.scrollIntoView({ block: 'center' });
@@ -44,18 +44,18 @@ async function look(page: Page, name: string): Promise<void> {
     problems.push(...(await unreadable(page)).map((problem) => `${tab}: ${problem}`));
   }
   expect([...new Set(problems)]).toEqual([]);
-  if (name === 'stage1') await upgrades(page);
+  if (name !== 'vacuum') await upgrades(page, name);
 }
 
-/** Microworld's upgrades are beside its chamber, or under it here, and really buy. */
-async function upgrades(page: Page): Promise<void> {
+/** The upgrades are beside the scene, or under it here, and really buy. */
+async function upgrades(page: Page, name: string): Promise<void> {
   await expect(page.locator('#upgradeTabBtn')).toBeHidden();
   await press(page, '#stageTabBtn');
   await page.getByRole('button', { name: 'Upgrades' }).first().click();
   const list = page.locator('#chamberUpgrades');
   await expect(list).toBeVisible();
   await expect(page.locator('#buildings')).toBeHidden();
-  await page.screenshot({ path: 'test-results/look/stage1-upgrades.png', fullPage: true });
+  await page.screenshot({ path: `test-results/look/${name}-upgrades.png`, fullPage: true });
   expect(await unreadable(page)).toEqual([]);
   const buy = list.locator('.ready .buy').first();
   const before = await buy.getAttribute('aria-label');

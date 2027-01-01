@@ -68,7 +68,8 @@ async function start(): Promise<void> {
     chamber?.told(moment);
     const heard = chamber?.named(moment) ?? moment;
     sound.play(heard);
-    if (chamber && heard !== moment) sound.hum(chamber.charge());
+    const charge = heard === moment ? null : chamber?.charge() ?? null;
+    if (charge !== null) sound.hum(charge);
   });
   if (chamber) {
     bridge.refreshed = () => chamber.refreshed();

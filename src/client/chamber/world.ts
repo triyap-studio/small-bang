@@ -39,7 +39,7 @@ const ATOMS: Point[] = [[0.24, 0.56], [0.5, 0.4], [0.88, 0.48], [0.3, 0.86], [0.
 const MOLECULES: Point[] = [[0.69, 0.64], [0.42, 0.68], [0.86, 0.8]];
 
 /** Amounts can be beyond what a number holds. */
-const size10 = (amount: number): number => Math.log10(Math.min(Math.max(amount, 0), 1e300) + 1);
+export const size10 = (amount: number): number => Math.log10(Math.min(Math.max(amount, 0), 1e300) + 1);
 
 /** Thousands of structures are a few bodies that grow richer. */
 export function bodies(made: number[], narrow: boolean): { atoms: number; molecules: number; orbits: number; shape: 0 | 1 | 2 } {

@@ -1,8 +1,8 @@
 /** What the list of upgrades says: facts of the game in, lines out. No page and no game here. */
 
-export type Kind = 'upgrades' | 'researches' | 'ASR';
+export type Kind = 'upgrades' | 'researchesExtra' | 'researches' | 'ASR';
 /** What an upgrade improves. */
-export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'all';
+export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'all';
 /** One thing to buy, as the game knows it. */
 export interface Item {
   kind: Kind;
@@ -12,9 +12,9 @@ export interface Item {
   max: number;
   /** Of the next level. */
   cost: number;
-  /** Added to the price by each level. */
+  /** What each level adds to the price, or multiplies it by. */
   scaling: number;
-  /** The game lets it be bought, given enough Energy. */
+  /** The game lets it be bought, given enough of what pays for it. */
   open: boolean;
 }
 export interface Facts {
@@ -39,11 +39,13 @@ export interface Facts {
 export type State = 'owned' | 'ready' | 'short' | 'locked';
 export interface Line extends Item {
   id: string;
+  /** The title it goes under. */
+  group: string;
   affects: Affects;
   effect: string;
   detail: string | null;
   state: State;
-  /** Energy still to earn. */
+  /** Still to earn. */
   missing: number;
   /** From 0 to 1. */
   filled: number;
@@ -51,71 +53,74 @@ export interface Line extends Item {
   many: boolean;
 }
 
-interface Words { affects: Affects; effect: (numbers: Facts['numbers']) => string; detail?: (numbers: Facts['numbers']) => string | null; needs?: string; /** Does nothing without this one. */ after?: string }
-const says = (affects: Affects, effect: string, detail?: Words['detail'], needs?: string): Words => ({ affects, effect: () => effect, detail, needs });
-const WORDS: Record<string, Words> = {
+/** What the game does not say as plainly. The same lines are always as tall: a detail is there in every state, or never. */
+export interface Words<N> { affects: Affects; effect: (numbers: N) => string; detail?: (numbers: N) => string; needs?: string; /** Does nothing without this one. */ after?: string }
+export function says<N>(affects: Affects, effect: string | Words<N>['effect'], detail?: Words<N>['detail'], more: Pick<Words<N>, 'needs' | 'after'> = {}): Words<N> {
+  return { affects, effect: typeof effect === 'string' ? () => effect : effect, detail, ...more };
+}
+
+/** What pays, and how: the same for every line of a stage. */
+export interface Purse { has: number; /** Buying spends nothing. */ free: boolean; /** "Max create" counts now. */ max: boolean; /** Each level multiplies the price, or adds to it. */ multiplies: boolean }
+
+/** The lines of `words`, in that order, without those the game does not show yet. */
+export function write<N>(items: Item[], words: Record<string, Words<N>>, numbers: N, { has, free, max, multiplies }: Purse, groups: Record<Kind, string>, shown: (id: string) => boolean): Line[] {
+  const known = new Map(items.map((item) => [`${item.kind}${item.index}`, item]));
+  return Object.entries(words).flatMap(([id, { affects, effect, detail, needs, after }]) => {
+    const item = known.get(id);
+    if (!item || !shown(id)) return [];
+    const { level, cost, scaling, open } = item;
+    const other = after === undefined ? undefined : known.get(after);
+    const enough = has >= cost;
+    const state = level >= item.max ? 'owned' : !open ? 'locked' : enough ? 'ready' : 'short';
+    const second = multiplies ? cost * scaling : cost + scaling;
+    return [{
+      ...item, id, state, affects,
+      group: groups[item.kind],
+      effect: effect(numbers),
+      detail: (state === 'locked' ? needs : undefined) ?? (other?.level === 0 ? `Works once you own ${other.name}` : undefined) ?? detail?.(numbers) ?? null,
+      missing: enough ? 0 : cost - has,
+      filled: enough ? 1 : Math.max(0, has / cost),
+      many: state === 'ready' && max && scaling > 0 && item.max - level > 1 && has >= (free ? second : cost + second),
+    }];
+  });
+}
+
+type Said = Words<Facts['numbers']>;
+const WORDS: Record<string, Said> = {
   upgrades2: says('particle', 'Particles cost 8× less', ({ particle: [now, then] }) => `Price: ${now} → ${then}`),
-  upgrades3: says('atom', 'Atoms make 4× more', ({ atoms: [now, then] }) => `${now} → ${then} a second`, 'Needs an atom first'),
-  upgrades4: says('molecule', 'Molecules make 4× more', ({ molecules: [now, then] }) => `${now} → ${then} a second`, 'Needs a molecule first'),
+  upgrades3: says('atom', 'Atoms make 4× more', ({ atoms: [now, then] }) => `${now} → ${then} a second`, { needs: 'Needs an atom first' }),
+  upgrades4: says('molecule', 'Molecules make 4× more', ({ molecules: [now, then] }) => `${now} → ${then} a second`, { needs: 'Needs a molecule first' }),
   upgrades5: says('discharge', 'Unlocks Discharge', () => 'Start over with a boost'),
   upgrades6: says('all', 'Prices rise more slowly'),
   upgrades7: says('all', 'Structures you make boost their own kind', ({ deuterium }) => `×${deuterium} for each one`),
   upgrades8: says('molecule', 'Molecules make molecules'),
-  upgrades9: { ...says('molecule', 'Energy you keep speeds up Tritium'), after: 'upgrades8' },
-  researches0: { ...says('all', 'Prices rise even more slowly'), after: 'upgrades6' },
-  researches1: { ...says('all', 'Deuterium boosts more'), after: 'upgrades7' },
-  researches2: { affects: 'molecule', effect: ({ tritium }) => `Molecules make molecules ${tritium}× faster`, after: 'upgrades8' },
+  upgrades9: says('molecule', 'Energy you keep speeds up Tritium', undefined, { after: 'upgrades8' }),
+  researches0: says('all', 'Prices rise even more slowly', undefined, { after: 'upgrades6' }),
+  researches1: says('all', 'Deuterium boosts more', undefined, { after: 'upgrades7' }),
+  researches2: says('molecule', ({ tritium }) => `Molecules make molecules ${tritium}× faster`, undefined, { after: 'upgrades8' }),
   researches3: says('discharge', 'Discharge goals rise more slowly'),
   researches4: says('discharge', 'Each Discharge goal boosts more'),
-  researches5: { ...says('discharge', 'Discharge goals speed up Tritium'), after: 'upgrades8' },
+  researches5: says('discharge', 'Discharge goals speed up Tritium', undefined, { after: 'upgrades8' }),
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto ? `Next: ${auto}` : 'All three')),
 };
-const KINDS: Kind[] = ['upgrades', 'researches', 'ASR'];
-/** The last upgrade shown from the start: Superposition, which opens the others. */
-const FIRST = 5;
+const GROUPS = { upgrades: 'Upgrades', researchesExtra: '', researches: 'Researches', ASR: 'Automation' };
+/** Shown from the start: up to Superposition, which opens the others. */
+const FIRST = ['upgrades2', 'upgrades3', 'upgrades4', 'upgrades5'];
 
 export function lines({ energy, free, max, superposition, items, numbers }: Facts): Line[] {
-  const alone = ({ after }: Words): string | null => {
-    const other = items.find(({ kind, index }) => `${kind}${index}` === after);
-    return other && other.level === 0 ? `Works once you own ${other.name}` : null;
-  };
-  return items
-    .filter(({ kind, index }) => `${kind}${index}` in WORDS && (superposition || (kind === 'upgrades' && index <= FIRST)))
-    .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.index - b.index)
-    .map((item) => {
-      const id = `${item.kind}${item.index}`;
-      const words = WORDS[id]!;
-      const { level, cost, scaling, open } = item;
-      const enough = energy >= cost;
-      const state = level >= item.max ? 'owned' : !open ? 'locked' : enough ? 'ready' : 'short';
-      return {
-        ...item, id, state,
-        affects: words.affects,
-        effect: words.effect(numbers),
-        detail: (state === 'locked' ? words.needs : null) ?? words.detail?.(numbers) ?? alone(words),
-        missing: enough ? 0 : cost - energy,
-        filled: enough ? 1 : Math.max(0, energy / cost),
-        many: state === 'ready' && max && scaling > 0 && item.max - level > 1 && energy >= (free ? cost : cost * 2) + scaling,
-      };
-    });
+  return write(items, WORDS, numbers, { has: energy, free, max, multiplies: false }, GROUPS, (id) => superposition || FIRST.includes(id));
 }
 
-/** What became owned between two looks, whoever bought it. */
-export function turned(before: Line[], now: Line[]): string[] {
-  const owned = new Set(before.filter(({ state }) => state === 'owned').map(({ id }) => id));
-  return now.filter(({ id, state }) => state === 'owned' && !owned.has(id)).map(({ id }) => id);
-}
+export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state }) => state === 'owned').map(({ id }) => id));
 
-export interface Group { title: 'Upgrades' | 'Researches' | 'Automation' | 'Owned'; lines: Line[] }
-const TITLES = { upgrades: 'Upgrades', researches: 'Researches', ASR: 'Automation' } as const;
-
-/** Owned ones go last, but never while the pointer may still be on them: `fresh` were just bought. */
-export function arrange(all: Line[], fresh: ReadonlySet<string>): Group[] {
-  const away = (line: Line): boolean => line.state === 'owned' && !fresh.has(line.id);
-  return [
-    ...KINDS.map((kind): Group => ({ title: TITLES[kind], lines: all.filter((line) => line.kind === kind && !away(line)) })),
-    { title: 'Owned' as const, lines: all.filter(away) },
-  ].filter((group) => group.lines.length > 0);
+export interface Group { title: string; lines: Line[] }
+export const OWNED = 'Owned';
+/** `away` go last, under "Owned". It is not always what is owned: nothing moves while the pointer may be on a line. */
+export function arrange(all: Line[], away: ReadonlySet<string>): Group[] {
+  const groups = new Map<string, Line[]>();
+  for (const line of all) if (!away.has(line.id)) groups.set(line.group, [...groups.get(line.group) ?? [], line]);
+  const last = all.filter(({ id }) => away.has(id));
+  return [...groups, ...(last.length ? [[OWNED, last] as const] : [])].map(([title, lines]) => ({ title, lines }));
 }
 
 export function hint({ free, superposition }: Facts): string {

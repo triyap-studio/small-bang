@@ -3,83 +3,135 @@ import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
-import { arrange, hint, lines, turned, type Affects, type Facts, type Group, type Item, type Line } from './upgrades.ts';
+import { arrange, hint, lines, owned, type Affects, type Group, type Item, type Line } from './upgrades.ts';
+import { waterHint, waterLines } from './waterUpgrades.ts';
 
-/** Microworld, as in `stage.active`. */
-const STAGE = 1;
+/** What the list shows of a stage, all read at once. */
+interface Seen {
+  stage: 1 | 2;
+  /** What pays for it. */
+  money: number;
+  currency: 'Energy' | 'Drops';
+  hint: string;
+  lines: Line[];
+}
+type Stage = Seen['stage'];
 
 /** Now, and after an upgrade that multiplies it. */
 function twice(amount: Overlimit, by: number, padding: boolean): [string, string] {
   return [format(amount, { padding }), format(new Overlimit(amount).multiply(by), { padding })];
 }
 const making = (structure: number): [string, string] =>
-  twice(new Overlimit(global.buildingsInfo.producing[STAGE]![structure]!).multiply(global.inflationInfo.globalSpeed), 4, true);
+  twice(new Overlimit(global.buildingsInfo.producing[1]![structure]!).multiply(global.inflationInfo.globalSpeed), 4, true);
 
-function items(): Item[] {
-  const upgrades = global.upgradesInfo[STAGE]!;
-  const researches = global.researchesInfo[STAGE]!;
-  const level = player.ASR[STAGE]!;
-  const open = (kind: Item['kind'], index: number): boolean => checkUpgrade(index, STAGE, kind);
+function items(stage: Stage): Item[] {
+  const upgrades = global.upgradesInfo[stage]!;
+  const level = player.ASR[stage]!;
+  const open = (kind: Item['kind'], index: number): boolean => checkUpgrade(index, stage, kind);
+  const levels = (kind: 'researches' | 'researchesExtra'): Item[] => {
+    const info = global[`${kind}Info`][stage]!;
+    return info.name.slice(0, info.maxActive).map((name, index): Item => ({
+      kind, index, name, level: player[kind][stage]![index]!, max: info.max[index]!, cost: Number(info.cost[index]), scaling: Number(info.scaling[index]), open: open(kind, index),
+    }));
+  };
   return [
     ...upgrades.name.slice(0, upgrades.maxActive).map((name, index): Item =>
-      ({ kind: 'upgrades', index, name, level: player.upgrades[STAGE]![index]!, max: 1, cost: Number(upgrades.cost[index]), scaling: 0, open: open('upgrades', index) })),
-    ...researches.name.slice(0, researches.maxActive).map((name, index): Item => ({
-      kind: 'researches', index, name, level: player.researches[STAGE]![index]!, max: researches.max[index]!, cost: Number(researches.cost[index]),
-      scaling: Number(researches.scaling[index]), open: open('researches', index),
-    })),
-    { kind: 'ASR', index: 0, name: global.ASRInfo.name, level, max: global.ASRInfo.max[STAGE]!, cost: global.ASRInfo.costRange[STAGE]![level] ?? 0, scaling: 0, open: open('ASR', 0) },
+      ({ kind: 'upgrades', index, name, level: player.upgrades[stage]![index]!, max: 1, cost: Number(upgrades.cost[index]), scaling: 0, open: open('upgrades', index) })),
+    ...levels('researches'),
+    ...levels('researchesExtra'),
+    { kind: 'ASR', index: 0, name: global.ASRInfo.name, level, max: global.ASRInfo.max[stage]!, cost: global.ASRInfo.costRange[stage]![level] ?? 0, scaling: 0, open: open('ASR', 0) },
   ];
 }
+/** What Auto Structures would make next. */
+const auto = (stage: Stage): string | null => player.ASR[stage]! < global.ASRInfo.max[stage]! ? global.buildingsInfo.name[stage]![player.ASR[stage]! + 1] ?? null : null;
+const isMax = (): boolean => player.toggles.max[0] !== global.hotkeys.shift;
 
-function read(): Facts {
-  return {
-    energy: player.discharge.energy,
-    free: player.strangeness[STAGE]![4]! >= 2,
-    max: player.toggles.max[0] !== global.hotkeys.shift,
-    superposition: player.upgrades[STAGE]![5] === 1,
-    items: items(),
+function readMicroworld(): Seen {
+  const { energy } = player.discharge;
+  const facts = {
+    energy,
+    free: player.strangeness[1]![4]! >= 2,
+    max: isMax(),
+    superposition: player.upgrades[1]![5] === 1,
+    items: items(1),
     numbers: {
-      particle: twice(calculateBuildingsCost(1, STAGE), 1 / 8, false),
+      particle: twice(calculateBuildingsCost(1, 1), 1 / 8, false),
       atoms: making(2),
       molecules: making(3),
       deuterium: format(calculateEffects.S1Upgrade7()),
       tritium: format(calculateEffects.S1Research2()),
-      auto: global.buildingsInfo.name[STAGE]![player.ASR[STAGE]! + 1] ?? null,
+      auto: auto(1),
     },
   };
+  return { stage: 1, money: energy, currency: 'Energy', hint: hint(facts), lines: lines(facts) };
 }
 
-/** Microworld's upgrades, bought only through the game's own function. */
+/** A boost now, and with one more level if there is one. */
+function grown(kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number): [string, string | null] {
+  const level = player[kind][2]![index]!;
+  const write = (at: number): string => format(boost(at), { padding: true });
+  return [write(level), level < global[`${kind}Info`][2]!.max[index]! ? write(level + 1) : null];
+}
+function readSubmerged(): Seen {
+  const structures = player.buildings[2];
+  const [, , , , more, moreLakes, moreSeas] = player.researches[2]!;
+  const added = (structure: 3 | 4 | 5, each: number): string => format(new Overlimit(structures[structure].current).multiply(each));
+  // Inside the Void, as in the original's own descriptions.
+  const weaker = player.challenges.active === 0 && player.toggles.supervoid;
+  const drops = structures[1].current.toNumber();
+  const facts = {
+    drops,
+    max: isMax(),
+    vaporization: player.upgrades[2]![2] === 1,
+    seen: ([1, 2, 3, 4, 5] as const).map((i) => structures[i].trueTotal.moreThan(0)),
+    tsunami: player.strangeness[2]![2]! >= 3,
+    items: items(2),
+    numbers: {
+      moles: format(weaker ? 2 : 3),
+      puddles: format(weaker ? 1.6 : 2),
+      drop: format(1.04),
+      spread: format(calculateEffects.S2Upgrade1(), { padding: true }),
+      tension: grown('researches', 2, (level) => calculateEffects.S2Upgrade3(calculateEffects.S2Upgrade3_power(level))),
+      stress: grown('researches', 3, (level) => calculateEffects.S2Upgrade4(calculateEffects.S2Upgrade4_power(level))),
+      rain: grown('researchesExtra', 1, (level) => calculateEffects.S2Extra1(level)),
+      storm: format(calculateEffects.S2Extra2(calculateEffects.S2Extra1(player.researchesExtra[2]![1]!), 1), { padding: true }),
+      ponds: added(3, 1 + more!), lakes: added(4, 1 + moreLakes!), seas: added(5, 1 + moreSeas!),
+      morePonds: added(3, 1), moreLakes: added(4, 1),
+      auto: auto(2),
+    },
+  };
+  return { stage: 2, money: drops, currency: 'Drops', hint: waterHint(facts), lines: waterLines(facts) };
+}
+const read = (): Seen => player.stage.active === 2 ? readSubmerged() : readMicroworld();
+
+/** The upgrades of the stage on screen, bought only through the game's own function. */
 export class Shop {
-  facts = $state.raw(read());
-  /** About Energy. It waits for the pointer too: a longer one would push the lines down. */
-  hint = $state(hint(this.facts));
+  seen = $state.raw(read());
+  /** Where the money comes from. It waits for the pointer too: a longer one would push the lines down. */
+  hint = $state(this.seen.hint);
   /** The pointer may be on the list: no line may move. */
   busy = false;
-  /** Just bought, and not put away yet. */
-  #fresh = $state.raw<ReadonlySet<string>>(new Set());
+  /** The lines under "Owned": those that are, unless one was bought or lost while the pointer may be on the list. */
+  #away = $state.raw<ReadonlySet<string>>(owned(this.seen.lines));
   /** What a narrow screen shows. */
   view = $state<'structures' | 'upgrades'>('structures');
   /** The game's own list would be shown too. */
   shown = $state(false);
-  readonly #lines = $derived(lines(this.facts));
-  readonly groups: Group[] = $derived(arrange(this.#lines, this.#fresh));
-  readonly ready = $derived(this.#lines.filter(({ state }) => state === 'ready').length);
+  readonly groups: Group[] = $derived(arrange(this.seen.lines, this.#away));
+  readonly ready = $derived(this.seen.lines.filter(({ state }) => state === 'ready').length);
   #bought: (affects: Affects) => void;
 
   constructor(bought: (affects: Affects) => void) { this.#bought = bought; }
 
   update(): void {
-    const before = this.#lines;
-    this.facts = read();
-    // By the player, a shortcut or an auto: the line moves only once nobody can be pressing there.
-    const owned = this.busy ? turned(before, this.#lines) : [];
-    if (owned.length) this.#fresh = new Set([...this.#fresh, ...owned]);
-    if (!this.busy) this.hint = hint(this.facts);
+    const { stage } = this.seen;
+    this.seen = read();
+    // By the player, a shortcut or an auto: a line moves only once nobody can be pressing there.
+    if (!this.busy || this.seen.stage !== stage) this.#tidy();
   }
 
   buy({ kind, index, affects }: Line): void {
-    if (!this.shown || !buyUpgrades(index, STAGE, kind)) return;
+    if (!this.shown || this.seen.stage !== player.stage.active || !buyUpgrades(index, this.seen.stage, kind)) return;
     this.update();
     this.#bought(affects);
   }
@@ -87,15 +139,20 @@ export class Shop {
   /** What was just bought joins the owned ones: only when no pointer can be on the list. */
   settle(): void {
     this.busy = false;
-    this.hint = hint(this.facts);
-    if (this.#fresh.size) this.#fresh = new Set();
+    this.#tidy();
+  }
+
+  #tidy(): void {
+    this.hint = this.seen.hint;
+    const now = owned(this.seen.lines);
+    if (now.size !== this.#away.size || [...now].some((id) => !this.#away.has(id))) this.#away = now;
   }
 
   /** The game's own description, with its numbers of now. */
   words({ kind, index }: Line): string {
-    // Read again each time the facts are.
-    void this.facts;
-    return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][STAGE]!.effectText[index]!();
+    // Read again each time the game is.
+    const { stage } = this.seen;
+    return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][stage]!.effectText[index]!();
   }
   price = (amount: number): string => format(amount);
 }
