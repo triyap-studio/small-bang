@@ -20,7 +20,7 @@ export interface BuildOptions {
 export async function build({ out, speed, sha, watch }: BuildOptions): Promise<void> {
   await bundle({
     root, configFile: false, logLevel: 'warn', publicDir: false,
-    plugins: [svelte({ compilerOptions: { css: 'injected' } })],
+    plugins: [svelte({ compilerOptions: { css: 'injected' } }), { name: 'copies', closeBundle: () => copy(out, sha) }],
     define: { DEV_SPEED: JSON.stringify(speed), BUILD_SHA: JSON.stringify(sha) },
     build: {
       outDir: out, emptyOutDir: true, target: 'es2023', sourcemap: true, watch: watch ? {} : null, chunkSizeWarningLimit: 2000,
@@ -30,6 +30,10 @@ export async function build({ out, speed, sha, watch }: BuildOptions): Promise<v
       },
     },
   });
+}
+
+/** After each build, since each one empties the folder. */
+function copy(out: string, sha: string): void {
   const styles = readdirSync(root).filter((file) => /^Style.*\.css$/.test(file));
   for (const name of ['index.html', 'LICENSE', 'Used_art', 'Fonts', ...styles]) cpSync(`${root}${name}`, `${out}/${name}`, { recursive: true });
   cpSync(`${root}public`, out, { recursive: true });
