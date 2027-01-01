@@ -37,6 +37,9 @@ function copy(out: string, sha: string): void {
   const styles = readdirSync(root).filter((file) => /^Style.*\.css$/.test(file));
   for (const name of ['index.html', 'LICENSE', 'Used_art', 'Fonts', ...styles]) cpSync(`${root}${name}`, `${out}/${name}`, { recursive: true });
   cpSync(`${root}public`, out, { recursive: true });
+  const letters = `${root}node_modules/@fontsource/familjen-grotesk`;
+  for (const weight of [400, 600]) cpSync(`${letters}/files/familjen-grotesk-latin-${weight}-normal.woff2`, `${out}/Fonts/Familjen/${weight}.woff2`);
+  cpSync(`${letters}/LICENSE`, `${out}/Fonts/Familjen/LICENSE`);
   writeFileSync(`${out}/source.txt`, sha);
   writeFileSync(`${out}/last_build.txt`, String(Date.now()));
 }

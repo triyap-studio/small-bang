@@ -1,0 +1,67 @@
+/* The look of Small Bang, over the original's own stylesheets. The colours are set again, by stage, in `setTheme` (Special.ts). */
+
+@font-face { font-family: Familjen; font-weight: 400; font-display: swap; src: url("Fonts/Familjen/400.woff2") format("woff2"); }
+@font-face { font-family: Familjen; font-weight: 600 700; font-display: swap; src: url("Fonts/Familjen/600.woff2") format("woff2"); }
+
+html {
+  --background-color: #070b12;
+  --window-color: #101824;
+  --window-border: #3a4a60;
+  --footer-color: #0b121d;
+  --button-color: #182335;
+  --button-border: #3a4a60;
+  --button-hover: #24344d;
+  --building-afford: #ffb347;
+  --tab-active: #ffb347;
+  --tab-elements: #ffb347;
+  --tab-strangeness: #8fd694;
+  --tab-inflation: #c79bff;
+  --hollow-hover: #1d2a3f;
+  --footerButton-hover: #1d2a3f;
+  --input-border: #5b6f8c;
+  --input-text: #e9e4d4;
+  --button-text: #e9e4d4;
+  --white-text: #e9e4d4;
+  --blue-text: #5fa8ff;
+  --orange-text: #ffb347;
+  --gray-text: #b9a58c;
+  --orchid-text: #f09ad0;
+  --darkorchid-text: #c79bff;
+  --darkviolet-text: #8a93ad;
+  --brown-text: #c79f78;
+  --red-text: #ff8272;
+  --green-text: #8fd694;
+  --yellow-text: #f2dc6d;
+  --cyan-text: #7fd6e8;
+  --afford-text: #070b12;
+  font-family: Familjen, Inter, sans-serif;
+}
+
+/* One accent by stage: its name, its borders. */
+.stageAllBorderButton { border-color: var(--button-border) !important; }
+.stageAllBorderImage { border-color: color-mix(in srgb, var(--stage-text) 60%, var(--background-color)) !important; }
+.stage1borderImage, .stage1borderButton { border-color: #7fd6e899 !important; }
+.stage2borderImage, .stage2borderButton { border-color: #5fa8ff99 !important; }
+.stage3borderImage, .stage3borderButton { border-color: #b9a58c99 !important; }
+.stage4borderImage, .stage4borderButton { border-color: #ffb34799 !important; }
+.stage5borderImage, .stage5borderButton { border-color: #c79bff99 !important; }
+.stage6borderImage, .stage6borderButton { border-color: #8a93ad99 !important; }
+.stage1windowBackground, .stage2windowBackground, .stage3windowBackground, .stage4windowBackground, .stage5windowBackground, .stage6windowBackground { background-color: var(--window-color) !important; }
+
+/* Amber is for what can be done now. */
+.availableB button:first-of-type { background-color: var(--building-afford); color: var(--afford-text); }
+.availableB button:first-of-type:hover { background-color: color-mix(in srgb, var(--building-afford) 85%, white); }
+
+button, #load, input:not([type="image"], [type="range"]) { border-radius: 6px; }
+a { color: var(--main-text); }
+
+/* The original's longest option is wider than a small phone. */
+@media (max-width: 420px) {
+  #saveFileNameInput { width: 11.5em !important; min-width: 0; }
+  #settingsSubtabSettings .options { max-width: 100vw; }
+}
+
+/* Room for the sound button, which is always there. */
+@media (max-width: 925px) {
+  .insideTab { margin-top: 50px !important; }
+}

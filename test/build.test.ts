@@ -19,7 +19,7 @@ const scripts = (folder: string): string => readdirSync(folder, { recursive: tru
 
 describe('the built game', () => {
   test('holds everything the page asks for', () => {
-    for (const file of ['index.html', 'Code.js', 'assets', 'Used_art/Atom.png', 'Used_art/SVG/Files.svg', 'Fonts/Inter/License.txt', 'Style.css', 'Style_Phone.css', 'Style_PhoneMini.css', 'icon.svg']) {
+    for (const file of ['index.html', 'Code.js', 'assets', 'Used_art/Atom.png', 'Used_art/SVG/Files.svg', 'Fonts/Inter/License.txt', 'Style.css', 'Style_Phone.css', 'Style_PhoneMini.css', 'icon.svg', 'theme.css', 'Fonts/Familjen/400.woff2', 'Fonts/Familjen/600.woff2', 'Fonts/Familjen/LICENSE']) {
       expect(statSync(join(plain, file)).size, file).toBeGreaterThan(0);
     }
   });
