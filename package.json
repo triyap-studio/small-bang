@@ -1,26 +1,29 @@
 {
-  "name": "fundamental",
-  "description": "Explore the Universe with this idle-game",
-  "version": "0.2.7",
-  "main": "Code.js",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/awWhy/Fundamental.git"
-  },
-  "keywords": [],
-  "author": "awWhy",
-  "license": "AGPL-3.0 license",
-  "bugs": {
-    "url": "https://github.com/awWhy/Fundamental/issues"
-  },
-  "homepage": "https://github.com/awWhy/Fundamental#readme",
+  "name": "small-bang",
+  "description": "Fundamental by awWhy, shown differently",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "lint": "npx eslint Source_TS/*.ts",
-    "fix": "npx eslint Source_TS/*.ts --fix",
-    "build": "npx esbuild Source_TS/Main.ts --sourcemap --bundle --minify --target=esnext --outfile=Code.js",
-    "watch": "npx esbuild Source_TS/Main.ts --sourcemap --bundle --minify --target=esnext --outfile=Code.js --watch"
+    "dev": "node scripts/dev.ts",
+    "start": "node src/server/index.ts",
+    "build": "node scripts/build.ts",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json",
+    "lint": "eslint Source_TS/*.ts",
+    "e2e": "node scripts/build.ts && playwright test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource/familjen-grotesk": "^6.0.3",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^24.19.5",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "esbuild": "^0.21.5",
     "eslint": "^8.57.1",
@@ -28,6 +31,10 @@
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-n": "^16.6.2",
     "eslint-plugin-promise": "^6.6.0",
-    "typescript": "^6.0.2"
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

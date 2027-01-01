@@ -5,6 +5,7 @@ import { global, player, prepareVacuum, updatePlayer } from './Player';
 import { assignResetInformation, setActiveStage } from './Stage';
 import type { Quantum, globalSaveType, hotkeysList, numbersList, specialHTMLType } from './Types';
 import { format, numbersUpdate, stageUpdate, switchTab, visualProgressUnlocks, visualUpdate } from './Update';
+import { tell } from './Bridge';
 
 export const globalSave: globalSaveType = {
     intervals: {
@@ -503,36 +504,37 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
     const upgradeTypes = ['upgrades', 'elements'];
     const properties = {
         '--transition-all': '500ms',
-        '--background-color': '#030012',
-        '--window-color': '#12121c',
-        '--window-border': '#6495ed',
-        '--footer-color': '#00008b',
-        '--button-color': '#0000cd',
-        '--button-border': '#008b8b',
-        '--button-hover': '#2626ff',
-        '--building-afford': '#a90000',
-        '--tab-active': '#8b00c5',
-        '--tab-elements': '#9f6700',
-        '--tab-strangeness': '#00b100',
-        '--tab-inflation': '#6c1ad1',
-        '--hollow-hover': '#170089',
-        '--footerButton-hover': '#181818',
-        '--input-border': '#831aa5',
-        '--input-text': '#cf71ff',
-        '--button-text': '#e3e3e3',
+        '--background-color': '#070b12',
+        '--window-color': '#101824',
+        '--window-border': '#3a4a60',
+        '--footer-color': '#0b121d',
+        '--button-color': '#182335',
+        '--button-border': '#3a4a60',
+        '--button-hover': '#24344d',
+        '--building-afford': '#ffb347',
+        '--tab-active': '#ffb347',
+        '--tab-elements': '#ffb347',
+        '--tab-strangeness': '#8fd694',
+        '--tab-inflation': '#c79bff',
+        '--hollow-hover': '#1d2a3f',
+        '--footerButton-hover': '#1d2a3f',
+        '--input-border': '#5b6f8c',
+        '--input-text': '#e9e4d4',
+        '--button-text': '#e9e4d4',
         '--main-text': 'var(--cyan-text)',
-        '--white-text': '#ffffff',
-        //'--cyan-text': '#00d6d6',
-        '--blue-text': '#1e90ff',
-        '--orange-text': '#ff8c00',
-        '--gray-text': '#8f8f8f',
-        '--orchid-text': '#e14bdb',
-        '--darkorchid-text': '#bd24ef',
-        '--darkviolet-text': '#8b3cec',
-        '--brown-text': '#9b7346',
-        '--red-text': '#eb0000',
-        '--green-text': '#00e900',
-        '--yellow-text': '#fafa00'
+        '--white-text': '#e9e4d4',
+        '--cyan-text': '#7fd6e8',
+        '--afford-text': '#070b12',
+        '--blue-text': '#5fa8ff',
+        '--orange-text': '#ffb347',
+        '--gray-text': '#b9a58c',
+        '--orchid-text': '#f09ad0',
+        '--darkorchid-text': '#c79bff',
+        '--darkviolet-text': '#8a93ad',
+        '--brown-text': '#c79f78',
+        '--red-text': '#ff8272',
+        '--green-text': '#8fd694',
+        '--yellow-text': '#f2dc6d'
     };
 
     /* Many of these colors will need to be changed in other places (find them with quick search, there are too many of them) */
@@ -543,7 +545,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--blue-text)';
                 getId(`${text}Cost`).style.color = 'var(--orange-text)';
             }
-            properties['--tab-inflation'] = 'var(--tab-active)';
+            properties['--main-text'] = 'var(--cyan-text)';
+            properties['--window-border'] = 'color-mix(in srgb, var(--cyan-text) 45%, #101824)';
             break;
         case 2:
             for (const text of upgradeTypes) {
@@ -551,24 +554,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--green-text)';
                 getId(`${text}Cost`).style.color = 'var(--cyan-text)';
             }
-            properties['--background-color'] = '#070026';
-            properties['--window-color'] = '#000052';
-            properties['--window-border'] = '#0000ff';
-            properties['--footer-color'] = '#0000db';
-            properties['--button-color'] = '#0000eb';
-            properties['--button-border'] = '#386cc7';
-            properties['--button-hover'] = '#2929ff';
-            properties['--building-afford'] = '#b30000';
-            properties['--tab-active'] = '#990000';
-            properties['--hollow-hover'] = '#2400d7';
-            properties['--input-border'] = '#4747ff';
-            properties['--input-text'] = '#1e90ff';
             properties['--main-text'] = 'var(--blue-text)';
-            properties['--gray-text'] = '#9b9b9b';
-            properties['--darkorchid-text'] = '#c71bff';
-            properties['--darkviolet-text'] = '#9061ff';
-            properties['--green-text'] = '#82cb3b';
-            properties['--red-text'] = '#f70000';
+            properties['--window-border'] = 'color-mix(in srgb, var(--blue-text) 45%, #101824)';
             break;
         case 3:
             for (const text of upgradeTypes) {
@@ -576,24 +563,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--blue-text)';
                 getId(`${text}Cost`).style.color = 'var(--green-text)';
             }
-            properties['--background-color'] = '#000804';
-            properties['--window-color'] = '#2e1200';
-            properties['--window-border'] = '#31373e';
-            properties['--footer-color'] = '#221a00';
-            properties['--button-color'] = '#291344';
-            properties['--button-border'] = '#424242';
-            properties['--button-hover'] = '#382055';
-            properties['--building-afford'] = '#9e0000';
-            properties['--tab-active'] = '#8d4c00';
-            properties['--tab-elements'] = 'var(--tab-active)';
-            properties['--hollow-hover'] = '#5a2100';
-            properties['--footerButton-hover'] = '#1a1a1a';
-            properties['--input-border'] = '#8b4a00';
-            properties['--input-text'] = '#e77e00';
             properties['--main-text'] = 'var(--gray-text)';
-            properties['--white-text'] = '#dfdfdf';
-            properties['--orange-text'] = '#f58600';
-            properties['--green-text'] = '#00db00';
+            properties['--window-border'] = 'color-mix(in srgb, var(--gray-text) 45%, #101824)';
             break;
         case 4:
             for (const text of upgradeTypes) {
@@ -601,31 +572,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--green-text)';
                 getId(`${text}Cost`).style.color = 'var(--cyan-text)';
             }
-            properties['--background-color'] = '#140e04';
-            properties['--window-color'] = '#4e0000';
-            properties['--window-border'] = '#894800';
-            properties['--footer-color'] = '#4e0505';
-            properties['--button-color'] = '#6a3700';
-            properties['--button-border'] = '#a35700';
-            properties['--button-hover'] = '#8a4700';
-            properties['--building-afford'] = '#007f95';
-            properties['--tab-active'] = '#008297';
-            properties['--tab-elements'] = 'var(--tab-active)';
-            properties['--tab-strangeness'] = '#00a500';
-            properties['--hollow-hover'] = '#605100';
-            properties['--footerButton-hover'] = '#212121';
-            properties['--input-border'] = '#008399';
-            properties['--input-text'] = '#05c3c3';
-            properties['--button-text'] = '#d9d900';
             properties['--main-text'] = 'var(--orange-text)';
-            properties['--white-text'] = '#e5e500';
-            properties['--blue-text'] = '#2e96ff';
-            properties['--gray-text'] = '#8b8b8b';
-            properties['--darkorchid-text'] = '#c71bff';
-            properties['--darkviolet-text'] = '#9457ff';
-            properties['--red-text'] = '#ff0000';
-            properties['--green-text'] = '#00e600';
-            properties['--yellow-text'] = 'var(--green-text)';
+            properties['--window-border'] = 'color-mix(in srgb, var(--orange-text) 45%, #101824)';
             break;
         case 5:
             for (const text of upgradeTypes) {
@@ -633,27 +581,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--green-text)';
                 getId(`${text}Cost`).style.color = 'var(--red-text)';
             }
-            properties['--background-color'] = '#060010';
-            properties['--window-color'] = '#001d42';
-            properties['--window-border'] = '#35466e';
-            properties['--footer-color'] = '#2f005c';
-            properties['--button-color'] = '#4a008f';
-            properties['--button-border'] = '#8f004c';
-            properties['--button-hover'] = '#6800d6';
-            properties['--building-afford'] = '#8603ff';
-            properties['--tab-active'] = '#8500ff';
-            properties['--tab-inflation'] = 'var(--tab-active)';
-            properties['--hollow-hover'] = '#3b0080';
-            properties['--footerButton-hover'] = '#1a1a1a';
-            properties['--input-border'] = '#3656a1';
-            properties['--input-text'] = '#6a88cd';
-            properties['--button-text'] = '#fc9cfc';
             properties['--main-text'] = 'var(--darkorchid-text)';
-            properties['--white-text'] = '#ff79ff';
-            properties['--orchid-text'] = '#ff00f4';
-            properties['--darkorchid-text'] = '#c000ff';
-            properties['--darkviolet-text'] = '#8861ff';
-            properties['--yellow-text'] = 'var(--darkviolet-text)';
+            properties['--window-border'] = 'color-mix(in srgb, var(--darkorchid-text) 45%, #101824)';
             break;
         case 6:
             for (const text of upgradeTypes) {
@@ -661,26 +590,8 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
                 getId(`${text}Effect`).style.color = 'var(--orange-text)';
                 getId(`${text}Cost`).style.color = 'var(--red-text)';
             }
-            properties['--background-color'] = '#000000';
-            properties['--window-color'] = '#01003c';
-            properties['--window-border'] = '#6500e0';
-            properties['--footer-color'] = '#00007a';
-            properties['--button-color'] = '#2b0095';
-            properties['--button-border'] = '#6c1ad1';
-            properties['--button-hover'] = '#3d00d6';
-            properties['--building-afford'] = '#b30000';
-            properties['--tab-active'] = '#8d0000';
-            properties['--tab-inflation'] = 'var(--tab-active)';
-            properties['--hollow-hover'] = '#490070';
-            properties['--input-border'] = '#a50000';
-            properties['--input-text'] = '#ff0000';
-            properties['--button-text'] = '#bfbdff';
             properties['--main-text'] = 'var(--darkviolet-text)';
-            properties['--white-text'] = '#aba8ff';
-            properties['--gray-text'] = '#95979d';
-            properties['--darkviolet-text'] = '#8157ff';
-            properties['--red-text'] = '#ff0000';
-            properties['--yellow-text'] = 'var(--green-text)';
+            properties['--window-border'] = 'color-mix(in srgb, var(--darkviolet-text) 45%, #101824)';
             break;
         case 'Quantum':
             for (const text of upgradeTypes) {
@@ -713,6 +624,12 @@ export const setTheme = (theme?: globalSaveType['theme'], firstLoad = false): vo
             properties['--brown-text'] = '#a97e4c';
             properties['--green-text'] = '#00e000';
             properties['--yellow-text'] = 'var(--cyan-text)';
+            properties['--afford-text'] = '#ccffff';
+            properties['--tab-elements'] = '#9f6700';
+            properties['--cyan-text'] = '#00d6d6';
+            properties['--orange-text'] = '#ff8c00';
+            properties['--orchid-text'] = '#e14bdb';
+            properties['--red-text'] = '#eb0000';
             break;
         default:
             return setTheme(null, true);
@@ -1678,6 +1595,7 @@ export const checkProgress = () => {
 const progressUp = (newValue: number, event = null as null | number) => {
     const old = player.progress.main;
     player.progress.main = newValue;
+    if (!global.offline.active) { tell('unlock'); }
     if (event !== null) { playEvent(event, false); }
     if (old < 6 && newValue >= 6) {
         assignResetInformation.maxRank();

@@ -1,0 +1,14 @@
+.git
+.superpowers
+.vitest
+data
+dist
+docs
+e2e
+node_modules
+test
+test-results
+*.db
+.env*
+playwright-report
+.original
