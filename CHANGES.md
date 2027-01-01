@@ -10,4 +10,6 @@ No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
 - `index.html`: name, icon and description; the script is a module; links to our issues instead of the original's Discord and issues.
 - `Source_TS/Main.ts`: title of the page.
 - `Source_TS/Speed.ts` (new) and `Source_TS/Stage.ts` (`timeUpdate`): speed panel, in development builds only.
+- `Source_TS/Bridge.ts` (new) and `Source_TS/Main.ts` (`saveGame`, `bridge`, the "Delete" and "Clear" options): lets our code save the game,
+  stop it before another one is loaded, and know that the player deleted it.
 - Removed: `package-lock.json` and the original's GitHub workflows, replaced by ours.

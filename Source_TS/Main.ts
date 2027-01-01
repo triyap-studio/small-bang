@@ -7,6 +7,7 @@ import { checkUpgrade, stageResetType } from './Check';
 import type { gameSubtab, gameTab, hotkeysList } from './Types';
 import Overlimit from './Limit';
 import { resetVacuum } from './Reset';
+import { bridge } from './Bridge';
 
 /** Not for the deep copy, works on Overlimit, but not prefered */
 export const cloneArray = <ArrayClone extends Array<number | string | boolean | null | undefined>>(array: ArrayClone) => array.slice(0) as ArrayClone;
@@ -305,6 +306,7 @@ export const pauseGameUser = () => {
 };
 
 const saveGame = (noSaving = false, manual = false): string | null => {
+    if (bridge.stopped) { return null; }
     if (global.offline.active) {
         global.offline.autosave = true;
         clearInterval(global.intervalsId.autoSave);
@@ -341,6 +343,15 @@ const saveGame = (noSaving = false, manual = false): string | null => {
         Notify(`Failed to save the game\n${typeof stack === 'string' ? stack.replaceAll(`${window.location.origin}/`, '') : error}`);
         throw error;
     }
+};
+bridge.slot = () => {
+    const { main, selected } = specialHTML.localStorage;
+    return Number(selected.slice(main.length));
+};
+bridge.save = () => { saveGame(false, true); };
+bridge.stop = () => {
+    bridge.stopped = true;
+    pauseGame();
 };
 const loadGame = (save: string) => {
     if (global.offline.active || global.april.ultravoid === true) { return; }
@@ -2094,6 +2105,7 @@ try { //Start everything
             } else if (lower === 'global reset') {
                 localStorage.removeItem(specialHTML.localStorage.settings);
             } else { localStorage.clear(); }
+            if (lower === 'clear' || (lower === 'delete' && bridge.slot() === 0)) { bridge.deleted(); }
             window.location.reload();
             void Alert('Awaiting game reload');
         } else if (lower === 'dev toggle' && (value === 'DEV Toggle' || globalSave.developerMode)) {
