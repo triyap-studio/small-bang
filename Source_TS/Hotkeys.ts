@@ -1,3 +1,4 @@
+import { bridge } from './Bridge';
 import { global, player } from './Player';
 import { checkTab } from './Check';
 import { numbersUpdate, switchTab, visualUpdate } from './Update';
@@ -354,13 +355,13 @@ const changeTab = (direction: 'left' | 'right') => {
             if (index <= 0) {
                 index = tabs.length - 1;
             } else { index--; }
-        } while (!checkTab(tabs[index]));
+        } while (!checkTab(tabs[index]) || bridge.hides(tabs[index]));
     } else {
         do {
             if (index >= tabs.length - 1) {
                 index = 0;
             } else { index++; }
-        } while (!checkTab(tabs[index]));
+        } while (!checkTab(tabs[index]) || bridge.hides(tabs[index]));
     }
     switchTab(tabs[index], null, true);
 };

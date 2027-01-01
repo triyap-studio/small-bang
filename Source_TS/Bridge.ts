@@ -11,7 +11,9 @@ export const bridge = {
     /** Called when player has erased the first slot, which holds nothing any more */
     deleted: (): void => undefined,
     /** Called each time the game refreshes what is on screen, never while time away is computed */
-    refreshed: (): void => undefined
+    refreshed: (): void => undefined,
+    /** Tabs without a button, because their content is elsewhere: the tab keys skip them */
+    hides: (() => false) as (tab: string) => boolean
 };
 
 /** What can be heard: an action of the player, or a rare moment. Never what autos do */

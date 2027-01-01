@@ -1,0 +1,216 @@
+<script lang="ts">
+  import { global, player } from '../../../Source_TS/Player.ts';
+  import type { Shop } from '../chamber/shop.svelte.ts';
+  import { type Affects, type Line } from '../chamber/upgrades.ts';
+
+  let { shop, failed, changed }: { shop: Shop; failed: (error: unknown) => void; changed: () => void } = $props();
+
+  const IMPROVES: Record<Affects, string[]> = {
+    particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'], all: ['building1', 'building2', 'building3'],
+  };
+  const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
+  /** In ms, as the original does it. */
+  const HELD = 200;
+  const AGAIN = 50;
+  /** In ms: the game refreshes its page at least this often. */
+  const REFRESHED = 1500;
+
+  let opened = $state<Record<string, boolean>>({});
+  let list = $state<HTMLElement>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  let marked: Element | null = null;
+  const mark = (line: Line | null, from: Element | null = null): void => {
+    marked = from;
+    for (const one of document.querySelectorAll('.hit')) one.classList.remove('hit');
+    if (line) for (const id of IMPROVES[line.affects]) document.getElementById(id)!.classList.add('hit');
+  };
+  const release = (): void => { clearTimeout(timer); timer = undefined; };
+  /** Until released, even when it cannot be bought yet. */
+  const hold = (event: PointerEvent, action: () => void): void => {
+    if (event.button !== 0) return;
+    const again = (wait: number): void => { timer = setTimeout(() => { action(); again(AGAIN); }, wait); };
+    release();
+    again(HELD);
+  };
+  /** Under the chamber, what an upgrade unlocks can appear above the list: the page then follows the button that was pressed. */
+  let following = 0;
+  const follow = (button: Element): void => {
+    cancelAnimationFrame(following);
+    if (!document.documentElement.classList.contains('upgrades')) return;
+    const { top } = button.getBoundingClientRect();
+    const end = performance.now() + REFRESHED;
+    const look = (): void => {
+      if (!button.isConnected || performance.now() > end) return;
+      scrollBy(0, button.getBoundingClientRect().top - top);
+      following = requestAnimationFrame(look);
+    };
+    look();
+  };
+  const buyAll = (): void => { original('createAllUpgrades')?.press(); };
+  $effect(() => () => { cancelAnimationFrame(following); release(); mark(null); });
+  $effect(() => { if (!shop.shown) { release(); shop.settle(); } });
+  // A line that leaves the page never says that the pointer left it.
+  $effect(() => { void shop.groups; if (!shop.shown || (marked && !marked.isConnected)) mark(null); });
+
+  /** The original's own button, if it is there to be pressed. */
+  const original = (id: string): { text: string; press: () => void } | null => {
+    void shop.facts;
+    const button = document.getElementById(id)!;
+    return button.style.display === 'none' ? null : { text: button.textContent!, press: () => { button.click(); shop.update(); } };
+  };
+  const label = (line: Line): string => {
+    const price = `${shop.price(line.cost)} Energy`;
+    if (line.state === 'owned') return `${line.name}, owned`;
+    if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail}`;
+    return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${shop.price(Math.ceil(line.missing))} missing` : ''}`;
+  };
+</script>
+
+<svelte:window onwheel={() => cancelAnimationFrame(following)} ontouchmove={() => cancelAnimationFrame(following)} onpointerup={release} onpointercancel={release} onblur={release} onpointerdown={(event) => { if (!list?.contains(event.target as Node)) shop.settle(); }} />
+
+{#snippet drawing(affects: Affects)}
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {#if affects === 'particle'}
+      <path class="bone" d="M21 13a9 9 0 1 0-9 8 6.5 6.5 0 0 0 5-8 5 5 0 0 0-9 1 3 3 0 0 0 4 2" />
+    {:else if affects === 'atom'}
+      <ellipse class="cold" cx="12" cy="12" rx="10" ry="4" transform="rotate(35 12 12)" />
+      <ellipse class="cold" cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)" />
+      <circle class="full" cx="12" cy="12" r="3" />
+    {:else if affects === 'molecule'}
+      <path class="hot" d="M5 17 12 8l7 8" />
+      <circle class="full" cx="5" cy="17" r="3" /><circle class="full" cx="12" cy="7" r="3.5" /><circle class="full" cx="19" cy="16" r="3" />
+    {:else if affects === 'discharge'}
+      <path class="hot" d="M13 2 5 14h6l-1 8 9-13h-6z" />
+    {:else}
+      <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
+    {/if}
+  </svg>
+{/snippet}
+
+{#snippet row(line: Line)}
+  <!-- svelte-ignore a11y_no_static_element_interactions (only outlines what the line improves) -->
+  <div class="line {line.state}" onpointerenter={(event) => mark(line, event.currentTarget)} onpointerleave={() => mark(null)} onfocusin={(event) => mark(line, event.currentTarget)} onfocusout={() => mark(null)}>
+    {@render drawing(line.affects)}
+    <button type="button" class="what" aria-expanded={!!opened[line.id]} onclick={() => { opened[line.id] = !opened[line.id]; }}>
+      <b>{line.effect}</b>
+      <span>{line.name}</span>
+      {#if line.detail}<span class="detail">{line.detail}</span>{/if}
+      {#if line.max > 1}
+        <span class="levels" role="img" aria-label="Level {line.level} of {line.max}">{#each { length: line.max } as _, i}<i class={{ on: i < line.level }}></i>{/each}</span>
+      {/if}
+    </button>
+    <button
+      type="button" class="buy" aria-label={label(line)} aria-disabled={line.state !== 'ready'}
+      onclick={(event) => { follow(event.currentTarget); shop.buy(line); }} onpointerdown={(event) => hold(event, () => shop.buy(line))} oncontextmenu={(event) => event.preventDefault()}
+      onpointerenter={(event) => { if (event.pointerType === 'mouse' && player.toggles.hover[0]) shop.buy(line); }} onpointerleave={release}
+      onfocus={() => { if (global.hotkeys.tab && player.toggles.hover[0]) shop.buy(line); }}
+    >
+      {#if line.state === 'owned'}
+        ✓ {line.max > 1 ? 'Max' : 'Owned'}
+      {:else}
+        {shop.price(line.cost)}
+        <small>{line.state === 'ready' ? (line.many ? 'Buy max' : 'Buy') : line.state === 'locked' ? 'Locked' : `${shop.price(Math.ceil(line.missing))} to go`}</small>
+        {#if line.state === 'short'}<i style:width="{line.filled * 100}%"></i>{/if}
+      {/if}
+    </button>
+    {#if opened[line.id]}<p>{shop.words(line)}</p>{/if}
+  </div>
+{/snippet}
+
+<svelte:boundary onerror={failed}>
+  {#if shop.shown}
+    <div id="chamberSwitch" role="group" aria-label="Show">
+      {#each Object.entries(SWITCH) as [view, name] (view)}
+        <button type="button" aria-pressed={shop.view === view} onclick={() => { shop.settle(); shop.view = view as keyof typeof SWITCH; changed(); }}>
+          {name}{#if view === 'upgrades' && shop.ready}<em>{shop.ready}</em>{/if}
+        </button>
+      {/each}
+    </div>
+    <section id="chamberUpgrades" aria-label="Upgrades">
+      <div class="inside">
+        <header>
+          <p class="energy"><b>{shop.price(shop.facts.energy)}</b> Energy</p>
+          <button type="button" aria-disabled={!shop.ready} onclick={buyAll} onpointerdown={(event) => hold(event, buyAll)} onpointerleave={release}>Buy all ready</button>
+          <p>{shop.hint}</p>
+          {#each ['toggleHover0', 'toggleMax0'] as id (id)}
+            {#if original(id)}<button type="button" class="option" onclick={() => original(id)?.press()}>{original(id)?.text}</button>{/if}
+          {/each}
+        </header>
+        <div class="list" bind:this={list} role="presentation" onpointerenter={() => { shop.busy = true; }} onpointerleave={(event) => { if (event.pointerType === 'mouse') shop.settle(); }}
+          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null)) shop.settle(); }}>
+          {#each shop.groups as { title, lines } (title)}
+            {#if title === 'Owned'}
+              <details>
+                <summary>Owned <em>{lines.length}</em></summary>
+                {#each lines as line (line.id)}{@render row(line)}{/each}
+              </details>
+            {:else}
+              <h3>{title}</h3>
+              {#each lines as line (line.id)}{@render row(line)}{/each}
+            {/if}
+          {/each}
+        </div>
+      </div>
+    </section>
+  {/if}
+</svelte:boundary>
+
+<style>
+  button { height: auto; min-height: 44px; }
+  #chamberSwitch { width: 100%; background: #0c131e; }
+  #chamberSwitch button { flex: 1; min-height: 46px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: #98a2b0; font-weight: 600; }
+  #chamberSwitch button[aria-pressed="true"] { color: #e9e4d4; border-color: #ffb347; }
+  #chamberSwitch em { margin-left: 0.4em; padding: 1px 7px; border-radius: 9px; background: #ffb347; color: #070b12; font-style: normal; font-size: 0.85rem; }
+
+  section { position: relative; width: 100%; background: #0c131e; text-align: left; }
+  .inside { display: flex; flex-direction: column; }
+  header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; padding: 12px 14px 10px; border-bottom: 1px solid #263244; }
+  header p { grid-column: 1 / -1; color: #98a2b0; font-size: 0.86rem; line-height: 1.35; }
+  header .energy { grid-column: 1; color: #ffb347; font-weight: 600; font-size: 0.9rem; }
+  .energy b { font-size: 1.6rem; line-height: 1.1; }
+  header button { padding: 0 10px; border-width: 1px; font-size: 0.86rem; font-weight: 600; }
+  header button[aria-disabled="true"] { color: #8792a3; }
+  header .option { background: none; font-weight: 400; }
+
+  .list { flex: 1; min-height: 0; }
+  h3, summary { padding: 12px 14px 4px; color: #98a2b0; font-size: 0.86rem; font-weight: 600; }
+  details { margin-top: 6px; border-top: 1px solid #263244; }
+  summary { display: flex; align-items: center; gap: 0.4em; min-height: 44px; padding-block: 0; cursor: pointer; }
+  summary::after { content: "▾"; margin-left: auto; }
+  details[open] summary::after { content: "▴"; }
+  summary em { color: #8fd694; font-style: normal; }
+
+  .line { display: grid; grid-template-columns: 24px minmax(0, 1fr) 5.2rem; align-items: center; gap: 0 10px; padding: 8px 14px 8px 11px; border-left: 3px solid transparent; }
+  .line + .line { border-top: 1px solid #1a2433; }
+  .ready { border-left-color: #ffb347; background: #121b29; }
+  svg { width: 24px; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .bone { stroke: #e9e4d4; } .cold { stroke: #7fd6e8; } .hot { stroke: #ffb347; } .full { fill: #ffb347; }
+  .owned svg, .locked svg { opacity: 0.5; }
+
+  .what { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0; border: 0; background: none; text-align: left; white-space: normal; line-height: 1.3; color: #e9e4d4; }
+  .what b { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
+  .what span { color: #98a2b0; font-size: 0.8rem; }
+  .what .detail { color: #7fd6e8; }
+  :global(html.beside) .what span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .locked .detail { color: #98a2b0; }
+  .owned .what .detail { color: #98a2b0; }
+  .owned .what b { color: #98a2b0; font-weight: 400; }
+  .levels { display: flex; gap: 3px; margin-top: 4px; }
+  .levels i { width: 12px; height: 4px; border-radius: 2px; background: #334155; }
+  .levels i.on { background: #ffb347; }
+
+  .buy { position: relative; overflow: hidden; width: 100%; padding: 2px 4px; border: 1px solid #3a4a60; background: #182335; color: #98a2b0; font-size: 0.88rem; font-weight: 700; line-height: 1.15; white-space: normal; }
+  .buy small { display: block; font-size: 0.74rem; font-weight: 600; }
+  .buy i { position: absolute; left: 0; bottom: 0; height: 3px; background: #ffb347; }
+  .buy[aria-disabled="true"] { cursor: default !important; }
+  .ready .buy { border-color: #ffb347; background: #ffb347; color: #070b12; }
+  .ready .buy:hover { background: #ffbf63; }
+  .owned .buy { border-color: transparent; background: none; color: #8fd694; }
+  .line > p { grid-column: 2 / 4; margin: 4px 0 2px; color: #b4bcc8; font-size: 0.82rem; line-height: 1.4; white-space: pre-line; }
+
+  /* Beside the chamber: as tall as it, never taller. */
+  :global(html.beside) .inside { position: absolute; inset: 0; }
+  :global(html.beside) .list { overflow: auto; scrollbar-width: thin; scrollbar-color: #3a4a60 transparent; }
+  :global(html.beside) section { border: 1px solid #1d2a3f; border-radius: 10px; overflow: hidden; }
+</style>

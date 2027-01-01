@@ -52,7 +52,7 @@ html.chamber #reset0Main:not(.open, :has(:focus-visible)) > p { clip-path: circl
 @media (hover: hover) { html.chamber #reset0Main:hover > p { clip-path: none; } }
 
 /* One tile for each structure. */
-html.chamber #buildings { display: flex; flex-flow: row wrap; gap: 1px; container-type: inline-size; max-width: none; min-width: 0; grid-area: 3 / 1; }
+html.chamber #buildings { display: flex; flex-flow: row wrap; gap: 1px; container-type: inline-size; max-width: none; min-width: 0; grid-area: 4 / 1; }
 html.chamber .buyBuilding {
   flex: 1 1 13rem;
   display: grid;
@@ -78,10 +78,25 @@ html.chamber .buyBuilding .specialToggle { grid-area: toggle; margin: 0; width: 
 html.chamber #buildingToggles { flex: 1 0 100%; margin-top: 10px; }
 
 /* The rest, under it. */
-:where(html.chamber #stageSubtabStructures) > * { grid-column: 1; grid-row: 7; }
-html.chamber #stageInfo { grid-area: 5 / 1; margin-top: 1.1rem; }
-html.chamber #timeInfo { grid-area: 6 / 1; margin-top: 1.1rem; }
-html.chamber #resets > #reset1Main { grid-area: 4 / 1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
+:where(html.chamber #stageSubtabStructures) > * { grid-column: 1 / -1; grid-row: 8; }
+html.chamber #stageInfo { grid-area: 6 / 1 / auto / -1; margin-top: 1.1rem; }
+html.chamber #timeInfo { grid-area: 7 / 1 / auto / -1; margin-top: 1.1rem; }
+html.chamber #resets > #reset1Main { grid-area: 5 / 1 / auto / -1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
+
+/* The upgrades: beside the chamber and its structures, or in their place under a switch. Their own tab has no button then. */
+html.microworld #upgradeTabBtn { display: none !important; }
+html:not(.chamber) #chamberSwitch, html:not(.chamber) #chamberUpgrades { display: none; }
+html.chamber #chamberSwitch { grid-area: 3 / 1; display: flex; }
+html.chamber #chamberUpgrades { grid-area: 4 / 1; align-self: start; }
+html.chamber:not(.beside, .upgrades) #chamberUpgrades, html.upgrades #buildings { display: none; }
+html.chamber.beside #stageSubtabStructures { grid-template-columns: minmax(0, 1fr) 21rem; column-gap: 12px; width: min(1220px, 100vw - 100px); }
+html.beside #chamberSwitch { display: none; }
+html.beside #chamberUpgrades { grid-area: 1 / 2 / 5 / 3; align-self: stretch; }
+/* In a row at the bottom, or they would stay over the prices. */
+html.upgrades #footer > div:first-child { flex-wrap: wrap; }
+html.upgrades #footer #shortcuts { flex: 0 0 auto; flex-flow: row wrap-reverse; max-width: 94vw; margin-left: auto; }
+html.upgrades #footer #shortcuts button { flex: 0 0 auto; width: auto; }
+html.chamber .hit { box-shadow: inset 0 0 0 2px #7fd6e8; }
 
 /* Already in the chamber, energy once Discharge is there. Still there for screen readers. */
 html.chamber #footerStat1, html.chamber.chamberDischarge #footerStat2 { position: absolute; clip-path: circle(0); pointer-events: none; height: 0; width: 0; }

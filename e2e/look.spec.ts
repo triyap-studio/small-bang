@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { press, ready } from './helpers.ts';
+import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
@@ -17,7 +17,10 @@ test('everything reads well on a phone', async ({ browser }) => {
 const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'reset0Button', 'reset1Button', 'makeAllStructures', 'toggleAll'];
 async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.addInitScript((save) => localStorage.setItem('fundamentalSave', save), readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
+  const save = decode(readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
+  // Something has to be for sale.
+  if (name === 'stage1') save.researches[1][1] = 0;
+  await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);
   await page.waitForTimeout(600);
@@ -38,44 +41,64 @@ async function look(page: Page, name: string): Promise<void> {
     await press(page, `#${tab}TabBtn`);
     await page.waitForTimeout(120);
     await page.screenshot({ path: `test-results/look/${name}-${tab}.png` });
-    problems.push(...(await page.evaluate(() => {
-      const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-      const rgba = (colour: string): number[] => {
-        canvas.clearRect(0, 0, 1, 1);
-        canvas.fillStyle = colour;
-        canvas.fillRect(0, 0, 1, 1);
-        return [...canvas.getImageData(0, 0, 1, 1).data];
-      };
-      const light = (colour: number[]): number => colour.slice(0, 3)
-        .map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
-      const behind = (element: Element | null): number[] => {
-        for (let one = element; one; one = one.parentElement) {
-          const colour = rgba(getComputedStyle(one).backgroundColor);
-          if (colour[3]! > 250) return colour;
-        }
-        return [0, 0, 0];
-      };
-      const found: string[] = [];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const element = node.parentElement!;
-        if (!node.textContent!.trim() || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-        if (element.matches('script, style, noscript, :disabled')) continue;
-        const [a, b] = [light(rgba(getComputedStyle(element).color)), light(behind(element))];
-        const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        if (contrast < 4.5) found.push(`${contrast.toFixed(1)} "${node.textContent!.trim().slice(0, 30)}" in ${element.id || element.parentElement?.id || element.className}`);
-      }
-      const mute = document.querySelector('button[aria-label="Sound"]')!.getBoundingClientRect();
-      for (const control of document.querySelectorAll('button, input, a')) {
-        const box = control.getBoundingClientRect();
-        if (control.ariaLabel === 'Sound' || !box.width || !control.checkVisibility()) continue;
-        if (box.left < mute.right && box.right > mute.left && box.top < mute.bottom && box.bottom > mute.top) found.push(`under the sound button: ${control.id || control.textContent}`);
-      }
-      const wide = document.documentElement.scrollWidth - innerWidth;
-      if (wide > 0) found.push(`scrolls sideways by ${wide}`);
-      return found;
-    })).map((problem) => `${tab}: ${problem}`));
+    problems.push(...(await unreadable(page)).map((problem) => `${tab}: ${problem}`));
   }
   expect([...new Set(problems)]).toEqual([]);
+  if (name === 'stage1') await upgrades(page);
 }
+
+/** Microworld's upgrades are beside its chamber, or under it here, and really buy. */
+async function upgrades(page: Page): Promise<void> {
+  await expect(page.locator('#upgradeTabBtn')).toBeHidden();
+  await press(page, '#stageTabBtn');
+  await page.getByRole('button', { name: 'Upgrades' }).first().click();
+  const list = page.locator('#chamberUpgrades');
+  await expect(list).toBeVisible();
+  await expect(page.locator('#buildings')).toBeHidden();
+  await page.screenshot({ path: 'test-results/look/stage1-upgrades.png', fullPage: true });
+  expect(await unreadable(page)).toEqual([]);
+  const buy = list.locator('.ready .buy').first();
+  const before = await buy.getAttribute('aria-label');
+  await buy.click();
+  await expect(list.locator(`[aria-label="${before}"]`)).toHaveCount(0);
+}
+
+/** What cannot be read, or reached, on the page as it is. */
+const unreadable = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const rgba = (colour: string): number[] => {
+    canvas.clearRect(0, 0, 1, 1);
+    canvas.fillStyle = colour;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data];
+  };
+  const light = (colour: number[]): number => colour.slice(0, 3)
+    .map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const behind = (element: Element | null): number[] => {
+    for (let one = element; one; one = one.parentElement) {
+      const colour = rgba(getComputedStyle(one).backgroundColor);
+      if (colour[3]! > 250) return colour;
+    }
+    return [0, 0, 0];
+  };
+  const found: string[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const element = node.parentElement!;
+    if (!node.textContent!.trim() || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (element.matches('script, style, noscript, :disabled')) continue;
+    const [a, b] = [light(rgba(getComputedStyle(element).color)), light(behind(element))];
+    const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (contrast < 4.5) found.push(`${contrast.toFixed(1)} "${node.textContent!.trim().slice(0, 30)}" in ${element.id || element.parentElement?.id || element.className}`);
+  }
+  const mute = document.querySelector('button[aria-label="Sound"]')!.getBoundingClientRect();
+  for (const control of document.querySelectorAll('button, input, a')) {
+    const box = control.getBoundingClientRect();
+    if (control.ariaLabel === 'Sound' || !box.width || !control.checkVisibility()) continue;
+    if (box.left < mute.right && box.right > mute.left && box.top < mute.bottom && box.bottom > mute.top) found.push(`under the sound button: ${control.id || control.textContent}`);
+  }
+  const wide = document.documentElement.scrollWidth - innerWidth;
+  if (wide > 0) found.push(`scrolls sideways by ${wide}`);
+  return found;
+});

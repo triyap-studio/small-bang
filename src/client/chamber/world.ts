@@ -1,5 +1,7 @@
 /** What is in the chamber and how it changes. No page, no clock and no game here: all comes from outside. */
 
+import type { Affects } from './upgrades.ts';
+
 /** What the chamber knows of the game. `made` and `have`: particles, atoms, molecules. */
 export interface Reading {
   made: number[];
@@ -108,6 +110,7 @@ export class World {
   #random: () => number;
   #before: Reading | null = null;
   #told = false;
+  #boosted: Affects | null = null;
   #next = 0;
   #great = -Infinity;
 
@@ -116,11 +119,16 @@ export class World {
   /** The player set off a discharge: to call before the next step. */
   discharge(): void { this.#told = true; }
 
+  /** The player bought an upgrade: to call before the next step. */
+  boost(affects: Affects): void { this.#boosted = affects; }
+
   step(seconds: number, now: Reading, size: Size): void {
     const before = this.#before;
     const told = this.#told;
     this.#before = now;
     this.#told = false;
+    const boosted = this.#boosted;
+    this.#boosted = null;
     this.missed = seconds > AWAY;
     if (this.missed) {
       this.bolt = this.sweep = this.gone = null;
@@ -133,6 +141,8 @@ export class World {
     const what = change(before, now);
     if (told || what === 'sweep') this.#reset(told, before?.made ?? now.made, size);
     else if (what === 'made') this.#made(before!, now, size);
+
+    if (boosted && !this.bolt) this.#boost(boosted, now, size);
 
     const target = this.bolt ? 0 : charge(now);
     this.charge += (target - this.charge) * Math.min(1, seconds * 3);
@@ -175,6 +185,13 @@ export class World {
       this.swelled.set(`${kind}${index}`, this.time);
       for (let i = 0; i < 3; i++) this.#fly(size, this.place(kind, index, size), true);
     }
+  }
+
+  #boost(affects: Affects, now: Reading, size: Size): void {
+    const { atoms, molecules } = bodies(now.made, size.width < NARROW);
+    if (affects === 'particle' && now.made[0]! > 0) for (let i = 0; i < 2; i++) this.#fly(size, null, true);
+    if (affects === 'atom' || affects === 'all') for (let i = 0; i < atoms; i++) this.swelled.set(`atom${i}`, this.time);
+    if (affects === 'molecule' || affects === 'all') for (let i = 0; i < molecules; i++) this.swelled.set(`molecule${i}`, this.time);
   }
 
   #age(seconds: number): void {
