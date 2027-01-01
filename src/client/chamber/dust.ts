@@ -187,7 +187,7 @@ export class Dust {
       return;
     }
     this.#gathered = this.time;
-    for (const grain of this.grains) grain.rushes = true;
+    for (const grain of this.grains) Object.assign(grain, { rushes: true, to: 0 });
     // Moons go with their world.
     for (const body of this.bodies) body[body.kind === 3 ? 'leaves' : 'rushes'] = true;
   }

@@ -89,6 +89,16 @@ describe('the disc', () => {
     expect(dust.size).toBeCloseTo(radius(1, 0), 0);
     expect(dust.grains.length).toBeLessThan(40);
   });
+  test('the second Rank right after the first: no grain is stuck', () => {
+    for (const gap of [0.1, 0.5, 1.1]) {
+      dust = new Dust(Math.random);
+      run(0.1, () => reading({ rank: 0, made: [0, 0, 0, 0] }));
+      run(gap, () => ({ ...FRESH, rank: 1 }));
+      run(6, () => ({ ...FRESH, rank: 2 }));
+      expect(dust.grains.length, `${gap}`).toBeLessThan(40);
+      for (const { r } of dust.grains) expect(r).toBeGreaterThan(0);
+    }
+  });
   test('a stage that starts again: it fades, nothing falls in', () => {
     run(1, () => reading());
     run(3, () => reading({ rank: 0, made: [0, 0, 0, 0] }), () => expect(dust.grains.some(({ rushes }) => rushes)).toBe(false));

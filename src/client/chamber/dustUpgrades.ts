@@ -31,6 +31,8 @@ export interface DustFacts {
     rank: Pair;
     /** One level of Rank boost. */
     boost: string;
+    /** There is a next Rank, with more levels of it. */
+    higher: boolean;
     /** What each Satellite multiplies the price of the next one by: with Tidal force, and without. */
     satellitePrice: [string, string];
     /** Before and after Ring system, or what it is now. */
@@ -57,7 +59,7 @@ const WORDS: Record<string, Words<DustFacts['numbers']>> = {
   upgrades9: says('dust', 'Cosmic dust is 2× stronger'),
   upgrades11: says('satellite', 'Satellite prices rise more slowly', ({ satellitePrice: [now, before] }) => `×${now} each time, not ×${before}`),
   upgrades12: says('satellite', 'Each Satellite boosts more', ({ satellites }) => grows('Protoplanets', satellites)),
-  researchesExtra0: says('dust', ({ boost }) => `Cosmic dust is ${boost}× stronger`, () => 'More levels at each Rank'),
+  researchesExtra0: says('dust', ({ boost }) => `Cosmic dust is ${boost}× stronger`, ({ higher }) => higher ? 'More levels at each Rank' : 'All its levels are open'),
   researchesExtra1: says('rank', 'Your Rank boosts Cosmic dust', ({ rank }) => grows('Dust', rank)),
   researchesExtra3: says('dust', 'Cosmic dust boosts itself more', ({ gas }) => grows('Dust', gas), { after: 'upgrades1' }),
   researchesExtra2: says('protoplanet', 'Protoplanets are 2× stronger'),

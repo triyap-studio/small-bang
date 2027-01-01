@@ -4,7 +4,7 @@ import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
-import { arrange, hint, lines, owned, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
+import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
@@ -135,6 +135,7 @@ function readAccretion(): Seen {
       gravity: grown(3, 'researches', 6, (level) => calculateEffects.S3Research6(level)),
       rank: grown(3, 'researchesExtra', 1, (level) => calculateEffects.S3Extra1(level) ** global.accretionInfo.effective),
       boost: format(1.11),
+      higher: rank < global.accretionInfo.maxRank,
       satellitePrice: [format(each / 2), format(each)] as [string, string],
       satellites: [format(satellites, { padding: true }), upgrades[12] === 1 ? null : format(satellites * (1.14 / 1.1) ** structures[4].true, { padding: true })] as [string, string | null],
       auto: autoKnown(auto(3)),
@@ -178,9 +179,11 @@ export class Shop {
   }
 
   buy({ kind, index, affects }: Line): void {
-    if (!this.shown || this.seen.stage !== player.stage.active || !buyUpgrades(index, this.seen.stage, kind)) return;
+    if (!this.shown || this.seen.stage !== player.stage.active) return;
+    const before = names(read().lines);
+    if (!buyUpgrades(index, this.seen.stage, kind)) return;
     this.update();
-    this.#know();
+    this.#know(revealed(this.#known, before, names(this.seen.lines)));
     this.#bought(affects);
   }
 
@@ -198,8 +201,7 @@ export class Shop {
     if (now.size !== this.#away.size || [...now].some((id) => !this.#away.has(id))) this.#away = now;
   }
 
-  #know(): void {
-    const now = names(this.seen.lines);
+  #know(now = names(this.seen.lines)): void {
     if (now.size !== this.#known.size || [...now].some((id) => !this.#known.has(id))) this.#known = now;
   }
 

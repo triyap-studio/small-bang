@@ -111,6 +111,10 @@ export function lines({ energy, free, max, superposition, items, numbers }: Fact
 
 export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state }) => state === 'owned').map(({ id }) => id));
 
+/** The lines on the list after a purchase: those that were there, and what it unlocked. What was still waiting waits on. */
+export const revealed = (known: ReadonlySet<string>, before: ReadonlySet<string>, now: ReadonlySet<string>): Set<string> =>
+  new Set([...now].filter((id) => known.has(id) || !before.has(id)));
+
 /** `key` stays the same when the title changes. */
 export interface Group { key: Kind | 'owned'; title: string; lines: Line[] }
 /** Only the `known` lines: one that has just been unlocked would push the others down.

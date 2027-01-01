@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { dustHint, dustLines, dustTitles, type DustFacts } from '../../src/client/chamber/dustUpgrades.ts';
-import { arrange, owned, type Item } from '../../src/client/chamber/upgrades.ts';
+import { arrange, owned, revealed, type Item } from '../../src/client/chamber/upgrades.ts';
 
 const UPGRADES = [1e-16, 1e-13, 1e-13, 1, 1e14, 1e17, 1e10, 1e22, 1e22, 1e23, 1e9, 1e26, 1e29];
 const RESEARCHES = [[1e-16, 11, 9], [1e-15, 111, 3], [1e-5, 22, 8], [1e2, 10, 8], [1e10, 100, 2], [1e11, 100, 2], [1e15, 10, 6], [1e14, 1e4, 4], [1e12, 1e3, 4]] as const;
@@ -21,7 +21,7 @@ function facts({ levels = {}, closed = [], ...over }: Partial<DustFacts> & { lev
     mass: 0, max: false, rank: 1, loses: true, planetesimal: false, field: false, equilibrium: false, items,
     numbers: {
       dust: ['1.01', '1.02'], planetesimal: ['1.02', null], protoplanet: '1.02', gas: ['5.20', '6.10'], magma: ['2', '3'], pebbles: ['8', '16'], gravity: ['1.00', '4.50'],
-      rank: ['1.00', '1.37'], boost: '1.11', satellitePrice: ['5', '10'], satellites: ['1.21', '1.30'], auto: 'Cosmic dust',
+      rank: ['1.00', '1.37'], boost: '1.11', higher: true, satellitePrice: ['5', '10'], satellites: ['1.21', '1.30'], auto: 'Cosmic dust',
     },
     ...over,
   };
@@ -64,6 +64,7 @@ test('real numbers', () => {
   expect(find('upgrades6').effect).toBe('Cosmic dust is 2× stronger');
   expect(find('upgrades11').detail).toBe('×5 each time, not ×10');
   expect(find('upgrades12').detail).toBe('Protoplanets ×1.21 → ×1.30');
+  expect(find('researchesExtra0', { numbers: { ...facts().numbers, higher: false } }).detail, 'the last Rank').toBe('All its levels are open');
   expect(find('researches6').detail).toBe('×1.00 → ×4.50');
 });
 
@@ -113,4 +114,10 @@ test('a Rank while the pointer is on the list: what it unlocks waits, nothing mo
   const known = new Set(before.map(({ id }) => id));
   const order = (lines: typeof before): string[] => arrange(lines, new Set(), dustTitles(facts()), known).flatMap((group) => group.lines.map(({ id }) => id));
   expect(order(dustLines(facts({ rank: 4, planetesimal: true })))).toEqual(order(before));
+});
+
+test('buying from the list shows what it unlocks, not what was still waiting', () => {
+  const set = (...ids: string[]): Set<string> => new Set(ids);
+  expect(revealed(set('a', 'b'), set('a', 'b', 'waiting'), set('a', 'b', 'waiting', 'unlocked'))).toEqual(set('a', 'b', 'unlocked'));
+  expect(revealed(set('a', 'b'), set('a', 'b', 'waiting'), set('a', 'waiting'))).toEqual(set('a'));
 });
