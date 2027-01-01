@@ -1,0 +1,80 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Tests only: `deploy` is limited to main.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Per branch: deploys of main stay one at a time, and a new push to a branch replaces the run of the one before it.
+concurrency:
+  group: deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm test
+
+  # These machines draw with the processor, slowly: three share the work.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Compared with what is already tested: the target of a pull request, or what is live. Any doubt runs everything.
+      - name: See what changed
+        id: changed
+        env:
+          BASE: origin/${{ github.event_name == 'pull_request' && github.base_ref || 'live' }}
+        run: git diff --quiet "$BASE...HEAD" -- . ':!docs' ':!*.md' || echo game=true >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+        if: steps.changed.outputs.game
+      # Builds the game first.
+      - run: pnpm e2e --shard=${{ matrix.part }}/3
+        if: steps.changed.outputs.game
+
+  # Marks the tested commit; the home server pulls it. Nothing here can reach the server.
+  deploy:
+    needs: [test, browser]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Move the live branch
+        run: |
+          git push origin "$GITHUB_SHA:refs/heads/live" && exit 0
+          # Refused: fine only if live is already further on.
+          git fetch origin live
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/live

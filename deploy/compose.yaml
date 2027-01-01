@@ -1,0 +1,53 @@
+# Reference copy of ~/stacks/small-bang/compose.yaml, installed by hand.
+# IMAGE_TAG, TUNNEL_TOKEN and PASS_PUBLIC_KEY come from .env.
+name: small-bang
+
+x-locked: &locked
+  restart: unless-stopped
+  # Nothing to write but the game's database: the rest is for whoever would get in.
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+
+services:
+  bang:
+    <<: *locked
+    image: small-bang:${IMAGE_TAG}
+    environment:
+      SITE_URL: https://smallbang.triyap.com
+      TRIYAP_URL: https://triyap.com
+      # Public half of the key that signs players in. Without it, everyone plays as a guest.
+      PASS_PUBLIC_KEY: ${PASS_PUBLIC_KEY:-}
+      DB_PATH: /data/bang.db
+      GIT_SHA: ${IMAGE_TAG}
+      # Safe only because no port is published: cloudflared is the one way in.
+      CLIENT_IP_HEADER: cf-connecting-ip
+    volumes:
+      - ./data:/data
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/api/version').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs: [/tmp]
+    mem_limit: 256m
+
+  # Outbound connection to Cloudflare. Its public hostname is set in their dashboard: http://bang:8793
+  cloudflared:
+    <<: *locked
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks: [edge, egress]
+    mem_limit: 256m
+
+networks:
+  # No way out: neither the Internet, the LAN nor the server itself (needs Docker 28 or later).
+  edge:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  egress:

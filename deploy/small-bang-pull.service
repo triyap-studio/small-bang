@@ -1,0 +1,8 @@
+[Unit]
+Description=Deploy Small Bang's live branch
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/stacks/small-bang/pull.sh
+StandardOutput=append:%h/stacks/small-bang/deploy.log
+StandardError=append:%h/stacks/small-bang/deploy.log
