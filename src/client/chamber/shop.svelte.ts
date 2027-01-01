@@ -4,15 +4,18 @@ import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
+import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
-  stage: 1 | 2 | 3;
+  stage: 1 | 2 | 3 | 4;
   /** What pays for it. */
   money: number;
-  currency: 'Energy' | 'Drops' | 'Mass';
+  /** How the game writes it. */
+  has: string;
+  currency: 'Energy' | 'Drops' | 'Mass' | 'Stardust';
   hint: string;
   titles: Titles;
   lines: Line[];
@@ -65,11 +68,11 @@ function readMicroworld(): Seen {
       auto: auto(1),
     },
   };
-  return { stage: 1, money: energy, currency: 'Energy', hint: hint(facts), titles: TITLES, lines: lines(facts) };
+  return { stage: 1, money: energy, has: format(energy), currency: 'Energy', hint: hint(facts), titles: TITLES, lines: lines(facts) };
 }
 
 /** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */
-function grown(stage: 2 | 3, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
+function grown(stage: 2 | 3 | 4, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
   const level = player[kind][stage]![index]!;
   const write = (at: number): string => format(boost(at), { padding });
   return [write(counts), level < global[`${kind}Info`][stage]!.max[index]! ? write(level + 1) : null];
@@ -104,7 +107,7 @@ function readSubmerged(): Seen {
       auto: auto(2),
     },
   };
-  return { stage: 2, money: drops, currency: 'Drops', hint: waterHint(facts), titles: waterTitles(facts), lines: waterLines(facts) };
+  return { stage: 2, money: drops, has: format(drops), currency: 'Drops', hint: waterHint(facts), titles: waterTitles(facts), lines: waterLines(facts) };
 }
 
 /** The game does not name a structure before its upgrade. Its own description knows when. */
@@ -141,9 +144,68 @@ function readAccretion(): Seen {
       auto: autoKnown(auto(3)),
     },
   };
-  return { stage: 3, money: mass, currency: 'Mass', hint: dustHint(facts), titles: dustTitles(facts), lines: dustLines(facts) };
+  return { stage: 3, money: mass, has: format(mass), currency: 'Mass', hint: dustHint(facts), titles: dustTitles(facts), lines: dustLines(facts) };
 }
-const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion };
+
+/** What a number holds. Beyond it, late in the game, an Element stays in the original's own table only. */
+const isHeld = ({ cost }: Item): boolean => Number.isFinite(cost);
+function readInterstellar(): Seen {
+  const { mass, stars } = player.collapse;
+  const { unlockB, unlockU, unlockR } = global.collapseInfo;
+  const { elementsInfo } = global;
+  const stardust = player.buildings[4][0].current;
+  const dust = stardust.toNumber();
+  const galaxy = player.researchesExtra[5]![0]! >= 1;
+  const nova = player.researchesExtra[4]![0]!;
+  const upgrades = player.upgrades[4]!;
+  const all = items(4);
+  // The original changes this name only when its own description is open.
+  all.find(({ kind }) => kind === 'researchesExtra')!.name = ['Nova', 'Supernova', 'Hypernova'][Math.min(nova, 2)]!;
+  // In the order the game checks them: the Solar mass first.
+  const needs: Record<string, string> = {};
+  for (const { kind, index, open } of all) {
+    const heavy = kind === 'upgrades' ? unlockU[index] : kind === 'researches' ? unlockR[index] : undefined;
+    if (!open && heavy !== undefined && !galaxy && mass < heavy) needs[`${kind}${index}`] = `Needs ${format(heavy)} Solar mass`;
+  }
+  const first = (index: number): string => `Needs ${global.upgradesInfo[4]!.name[index]}`;
+  needs.upgrades2 ??= first(1);
+  needs.upgrades3 ??= upgrades[2] === 1 ? 'Needs a Neutron star' : first(2);
+  needs.upgrades4 ??= first(3);
+  for (let index = 1; index < elementsInfo.name.length; index++) {
+    const level = player.elements[index]!;
+    all.push({
+      kind: 'elements', index, name: elementsInfo.name[index]!, level: level > 0 ? 1 : 0, max: 1, cost: Number(elementsInfo.cost[index]), scaling: 0,
+      open: checkUpgrade(index, 4, 'elements'), waits: level > 0 && level < 1,
+    });
+  }
+  const next = unlockB[Math.min(nova + 2, 4)]!;
+  const planets = calculateEffects.S4Research0();
+  const facts = {
+    dust,
+    max: isMax(),
+    // From the third level of that milestone all of it comes by itself and resets nothing.
+    loses: upgrades[0] === 1 && player.strangeness[4]![4]! < 3,
+    remnants: stars.map((count) => galaxy || count > 0) as [boolean, boolean, boolean],
+    opened: player.strangeness[4]![2]!,
+    nucleosynthesis: player.strangeness[4]![9]! >= 1,
+    heaviest: player.progress.element[1]!,
+    needs,
+    items: all.filter(isHeld),
+    numbers: {
+      planets: grown(4, 'researches', 0, (level) => planets * calculateEffects.S4Research0_base() ** (level - player.researches[4]![0]!)),
+      each: grown(4, 'researches', 1, (level) => calculateEffects.S4Research1(level), { padding: false }),
+      burst: grown(4, 'researches', 4, (level) => calculateEffects.S4Research4(false, level)),
+      transfer: format(calculateEffects.S4Extra1()),
+      nova: nova >= global.researchesExtraInfo[4]!.max[0]! ? null : galaxy || mass >= next ? '' : format(next),
+      carbon: format(calculateEffects.element6()),
+      beryllium: format(1.4),
+      chromium: format(calculateEffects.element24(), { padding: true }),
+      auto: autoKnown(auto(4)),
+    },
+  };
+  return { stage: 4, money: dust, has: format(stardust), currency: 'Stardust', hint: starHint(facts), titles: starTitles(facts), lines: starLines(facts) };
+}
+const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion, 4: readInterstellar };
 const read = (): Seen => (READ[player.stage.active] ?? readMicroworld)();
 
 const names = (lines: Line[]): Set<string> => new Set(lines.map(({ id }) => id));
@@ -206,9 +268,12 @@ export class Shop {
   }
 
   /** The game's own description, with its numbers of now. */
-  words({ kind, index }: Line): string {
+  words(line: Line): string {
+    const { kind, index } = line;
     // Read again each time the game is.
     const { stage } = this.seen;
+    if (isSecret(line, player.progress.element[1]!)) return 'Effect is not yet known.';
+    if (kind === 'elements') return global.elementsInfo.effectText[index]!();
     return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][stage]!.effectText[index]!();
   }
   price = (amount: number): string => format(amount);

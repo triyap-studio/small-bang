@@ -11,6 +11,7 @@ import { openDisc } from './disc.ts';
 import type { Scene } from './scene.ts';
 import { Shop } from './shop.svelte.ts';
 import { fitsBeside } from './upgrades.ts';
+import { openSky } from './sky.ts';
 import { openValley } from './valley.ts';
 
 /** In ms, for one picture: above the first this device cannot follow, under the second it can again. */
@@ -33,10 +34,10 @@ export interface Chamber {
 }
 
 /** The stages that have a scene, outside true vacuum. */
-type Staged = 1 | 2 | 3;
+type Staged = 1 | 2 | 3 | 4;
 const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return !player.inflation.vacuum && (active === 1 || active === 2 || active === 3) ? active : null;
+  return !player.inflation.vacuum && (active === 1 || active === 2 || active === 3 || active === 4) ? active : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
@@ -45,9 +46,9 @@ const isStopped = (): boolean => global.paused || global.offline.active;
 export function openChamber(): Chamber | null {
   const canvas = document.createElement('canvas');
   // The screen, then what each scene keeps from one picture to the next.
-  const contexts = [canvas, ...[1, 2, 3].map(() => document.createElement('canvas'))].map((each) => each.getContext('2d'));
-  const [screen, trails, valley, space] = contexts;
-  if (!screen || !trails || !valley || !space) return null;
+  const contexts = [canvas, ...[1, 2, 3, 4].map(() => document.createElement('canvas'))].map((each) => each.getContext('2d'));
+  const [screen, trails, valley, space, nebula] = contexts;
+  if (!screen || !trails || !valley || !space || !nebula) return null;
 
   // All of it is said elsewhere on the page, for those who cannot see it.
   const section = document.createElement('section');
@@ -57,7 +58,7 @@ export function openChamber(): Chamber | null {
   document.getElementById('stageSubtabStructures')!.prepend(section);
 
   const root = document.documentElement;
-  const scenes: Record<Staged, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, valley, section), 3: openDisc(screen, space, section) };
+  const scenes: Record<Staged, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, valley, section), 3: openDisc(screen, space, section), 4: openSky(screen, nebula, section) };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = (): void => { for (const scene of Object.values(scenes)) scene.calm = still.matches; };
   calm();
@@ -103,7 +104,7 @@ export function openChamber(): Chamber | null {
     if (!width || (width === size.width && height === size.height)) return;
     Object.assign(size, { width, height });
     const sharp = Math.min(devicePixelRatio || 1, SHARPEST);
-    for (const context of [screen, trails, valley, space]) {
+    for (const context of [screen, trails, valley, space, nebula]) {
       context.canvas.width = Math.round(width * sharp);
       context.canvas.height = Math.round(height * sharp);
       context.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -115,7 +116,7 @@ export function openChamber(): Chamber | null {
     broken = true;
     cancelAnimationFrame(frame);
     resized.disconnect();
-    root.classList.remove('chamber', 'valley', 'disc', 'chamberDischarge');
+    root.classList.remove('chamber', 'valley', 'disc', 'stars', 'chamberDischarge');
     withoutList();
     for (const each of Object.values(scenes)) each.remove();
     section.remove();
@@ -157,6 +158,7 @@ export function openChamber(): Chamber | null {
       root.classList.toggle('chamber', shown);
       root.classList.toggle('valley', shown && stageHere() === 2);
       root.classList.toggle('disc', shown && stageHere() === 3);
+      root.classList.toggle('stars', shown && stageHere() === 4);
       arrange();
       if (bridge.hides(global.tabs.current)) return switchTab('stage');
       if (shown && !frame) frame = requestAnimationFrame(show);
