@@ -93,7 +93,9 @@ html.chamber.beside #stageSubtabStructures { grid-template-columns: minmax(0, 1f
 html.beside #chamberSwitch { display: none; }
 html.beside #chamberUpgrades { grid-area: 1 / 2 / 5 / 3; align-self: stretch; }
 /* In a row at the bottom, or they would stay over the prices. */
-html.upgrades #shortcuts { flex-flow: row nowrap; }
+html.upgrades #footer > div:first-child { flex-wrap: wrap; }
+html.upgrades #footer #shortcuts { flex: 0 0 auto; flex-flow: row wrap-reverse; max-width: 94vw; margin-left: auto; }
+html.upgrades #footer #shortcuts button { flex: 0 0 auto; width: auto; }
 html.chamber .hit { box-shadow: inset 0 0 0 2px #7fd6e8; }
 
 /* Already in the chamber, energy once Discharge is there. Still there for screen readers. */

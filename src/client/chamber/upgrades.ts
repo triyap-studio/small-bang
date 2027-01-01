@@ -51,30 +51,34 @@ export interface Line extends Item {
   many: boolean;
 }
 
-interface Words { affects: Affects; effect: (numbers: Facts['numbers']) => string; detail?: (numbers: Facts['numbers']) => string | null; needs?: string }
+interface Words { affects: Affects; effect: (numbers: Facts['numbers']) => string; detail?: (numbers: Facts['numbers']) => string | null; needs?: string; /** Does nothing without this one. */ after?: string }
 const says = (affects: Affects, effect: string, detail?: Words['detail'], needs?: string): Words => ({ affects, effect: () => effect, detail, needs });
 const WORDS: Record<string, Words> = {
-  upgrades2: says('particle', 'Particles cost 8× less', ({ particle: [now, then] }) => `Next one: ${now} → ${then} quarks`),
-  upgrades3: says('atom', 'Atoms make 4× more', ({ atoms: [now, then] }) => `${now} → ${then} particles a second`, 'Needs an atom first'),
-  upgrades4: says('molecule', 'Molecules make 4× more', ({ molecules: [now, then] }) => `${now} → ${then} atoms a second`, 'Needs a molecule first'),
+  upgrades2: says('particle', 'Particles cost 8× less', ({ particle: [now, then] }) => `Price: ${now} → ${then}`),
+  upgrades3: says('atom', 'Atoms make 4× more', ({ atoms: [now, then] }) => `${now} → ${then} a second`, 'Needs an atom first'),
+  upgrades4: says('molecule', 'Molecules make 4× more', ({ molecules: [now, then] }) => `${now} → ${then} a second`, 'Needs a molecule first'),
   upgrades5: says('discharge', 'Unlocks Discharge', () => 'Start over with a boost'),
   upgrades6: says('all', 'Prices rise more slowly'),
   upgrades7: says('all', 'Structures you make boost their own kind', ({ deuterium }) => `×${deuterium} for each one`),
   upgrades8: says('molecule', 'Molecules make molecules'),
-  upgrades9: says('molecule', 'Energy you keep speeds up Tritium'),
-  researches0: says('all', 'Prices rise even more slowly'),
-  researches1: says('all', 'Deuterium boosts more'),
-  researches2: { affects: 'molecule', effect: ({ tritium }) => `Molecules make molecules ${tritium}× faster` },
+  upgrades9: { ...says('molecule', 'Energy you keep speeds up Tritium'), after: 'upgrades8' },
+  researches0: { ...says('all', 'Prices rise even more slowly'), after: 'upgrades6' },
+  researches1: { ...says('all', 'Deuterium boosts more'), after: 'upgrades7' },
+  researches2: { affects: 'molecule', effect: ({ tritium }) => `Molecules make molecules ${tritium}× faster`, after: 'upgrades8' },
   researches3: says('discharge', 'Discharge goals rise more slowly'),
   researches4: says('discharge', 'Each Discharge goal boosts more'),
-  researches5: says('discharge', 'Discharge goals speed up Tritium'),
-  ASR0: says('all', 'Makes structures for you', ({ auto }) => auto && `Next: ${auto}`),
+  researches5: { ...says('discharge', 'Discharge goals speed up Tritium'), after: 'upgrades8' },
+  ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto ? `Next: ${auto}` : 'All three')),
 };
 const KINDS: Kind[] = ['upgrades', 'researches', 'ASR'];
 /** The last upgrade shown from the start: Superposition, which opens the others. */
 const FIRST = 5;
 
 export function lines({ energy, free, max, superposition, items, numbers }: Facts): Line[] {
+  const alone = ({ after }: Words): string | null => {
+    const other = items.find(({ kind, index }) => `${kind}${index}` === after);
+    return other && other.level === 0 ? `Works once you own ${other.name}` : null;
+  };
   return items
     .filter(({ kind, index }) => `${kind}${index}` in WORDS && (superposition || (kind === 'upgrades' && index <= FIRST)))
     .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.index - b.index)
@@ -88,12 +92,18 @@ export function lines({ energy, free, max, superposition, items, numbers }: Fact
         ...item, id, state,
         affects: words.affects,
         effect: words.effect(numbers),
-        detail: state === 'owned' ? null : state === 'locked' ? words.needs ?? null : words.detail?.(numbers) ?? null,
+        detail: (state === 'locked' ? words.needs : null) ?? words.detail?.(numbers) ?? alone(words),
         missing: enough ? 0 : cost - energy,
         filled: enough ? 1 : Math.max(0, energy / cost),
         many: state === 'ready' && max && scaling > 0 && item.max - level > 1 && energy >= (free ? cost : cost * 2) + scaling,
       };
     });
+}
+
+/** What became owned between two looks, whoever bought it. */
+export function turned(before: Line[], now: Line[]): string[] {
+  const owned = new Set(before.filter(({ state }) => state === 'owned').map(({ id }) => id));
+  return now.filter(({ id, state }) => state === 'owned' && !owned.has(id)).map(({ id }) => id);
 }
 
 export interface Group { title: 'Upgrades' | 'Researches' | 'Automation' | 'Owned'; lines: Line[] }

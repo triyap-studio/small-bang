@@ -1,6 +1,7 @@
 import { mount, unmount } from 'svelte';
 import { bridge, type Moment } from '../../../Source_TS/Bridge.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
+import { globalSave } from '../../../Source_TS/Special.ts';
 import { checkTab } from '../../../Source_TS/Check.ts';
 import { switchTab } from '../../../Source_TS/Update.ts';
 import type { Heard } from '../lib/sound.svelte.ts';
@@ -104,7 +105,9 @@ export function openChamber(): Chamber | null {
   const arrange = (): void => {
     if (!list) return;
     try {
-      root.classList.toggle('microworld', isMicroworld());
+      // Late in the game the Elements are in that tab too, unless they have their own.
+      const elements = checkTab('upgrade', 'Elements') && !globalSave.toggles[1];
+      root.classList.toggle('microworld', isMicroworld() && !elements);
       shop.shown = isShown() && checkTab('upgrade');
       if (shop.shown) shop.update();
       const beside = shop.shown && fitsBeside(innerWidth, parseFloat(getComputedStyle(root).fontSize));

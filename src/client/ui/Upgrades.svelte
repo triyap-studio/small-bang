@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { player } from '../../../Source_TS/Player.ts';
+  import { global, player } from '../../../Source_TS/Player.ts';
   import type { Shop } from '../chamber/shop.svelte.ts';
-  import { hint, type Affects, type Line } from '../chamber/upgrades.ts';
+  import { type Affects, type Line } from '../chamber/upgrades.ts';
 
   let { shop, failed, changed }: { shop: Shop; failed: (error: unknown) => void; changed: () => void } = $props();
 
@@ -12,21 +12,46 @@
   /** In ms, as the original does it. */
   const HELD = 200;
   const AGAIN = 50;
+  /** In ms: the game refreshes its page at least this often. */
+  const REFRESHED = 1500;
 
   let opened = $state<Record<string, boolean>>({});
   let list = $state<HTMLElement>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const mark = (line: Line | null): void => {
+  let marked: Element | null = null;
+  const mark = (line: Line | null, from: Element | null = null): void => {
+    marked = from;
     for (const one of document.querySelectorAll('.hit')) one.classList.remove('hit');
     if (line) for (const id of IMPROVES[line.affects]) document.getElementById(id)!.classList.add('hit');
   };
   const release = (): void => { clearTimeout(timer); timer = undefined; };
-  const hold = (line: Line, wait = HELD): void => {
+  /** Until released, even when it cannot be bought yet. */
+  const hold = (event: PointerEvent, action: () => void): void => {
+    if (event.button !== 0) return;
+    const again = (wait: number): void => { timer = setTimeout(() => { action(); again(AGAIN); }, wait); };
     release();
-    timer = setTimeout(() => { if (shop.buy(line)) hold(line, AGAIN); }, wait);
+    again(HELD);
   };
-  $effect(() => () => { release(); mark(null); });
+  /** Under the chamber, what an upgrade unlocks can appear above the list: the page then follows the button that was pressed. */
+  let following = 0;
+  const follow = (button: Element): void => {
+    cancelAnimationFrame(following);
+    if (!document.documentElement.classList.contains('upgrades')) return;
+    const { top } = button.getBoundingClientRect();
+    const end = performance.now() + REFRESHED;
+    const look = (): void => {
+      if (!button.isConnected || performance.now() > end) return;
+      scrollBy(0, button.getBoundingClientRect().top - top);
+      following = requestAnimationFrame(look);
+    };
+    look();
+  };
+  const buyAll = (): void => { original('createAllUpgrades')?.press(); };
+  $effect(() => () => { cancelAnimationFrame(following); release(); mark(null); });
+  $effect(() => { if (!shop.shown) { release(); shop.settle(); } });
+  // A line that leaves the page never says that the pointer left it.
+  $effect(() => { void shop.groups; if (!shop.shown || (marked && !marked.isConnected)) mark(null); });
 
   /** The original's own button, if it is there to be pressed. */
   const original = (id: string): { text: string; press: () => void } | null => {
@@ -42,7 +67,7 @@
   };
 </script>
 
-<svelte:window onpointerup={release} onpointercancel={release} onblur={release} onpointerdown={(event) => { if (!list?.contains(event.target as Node)) shop.settle(); }} />
+<svelte:window onwheel={() => cancelAnimationFrame(following)} ontouchmove={() => cancelAnimationFrame(following)} onpointerup={release} onpointercancel={release} onblur={release} onpointerdown={(event) => { if (!list?.contains(event.target as Node)) shop.settle(); }} />
 
 {#snippet drawing(affects: Affects)}
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -65,7 +90,7 @@
 
 {#snippet row(line: Line)}
   <!-- svelte-ignore a11y_no_static_element_interactions (only outlines what the line improves) -->
-  <div class="line {line.state}" onpointerenter={() => mark(line)} onpointerleave={() => mark(null)} onfocusin={() => mark(line)} onfocusout={() => mark(null)}>
+  <div class="line {line.state}" onpointerenter={(event) => mark(line, event.currentTarget)} onpointerleave={() => mark(null)} onfocusin={(event) => mark(line, event.currentTarget)} onfocusout={() => mark(null)}>
     {@render drawing(line.affects)}
     <button type="button" class="what" aria-expanded={!!opened[line.id]} onclick={() => { opened[line.id] = !opened[line.id]; }}>
       <b>{line.effect}</b>
@@ -77,8 +102,9 @@
     </button>
     <button
       type="button" class="buy" aria-label={label(line)} aria-disabled={line.state !== 'ready'}
-      onclick={() => shop.buy(line)} onpointerdown={(event) => { if (event.button === 0) hold(line); }} oncontextmenu={(event) => event.preventDefault()}
+      onclick={(event) => { follow(event.currentTarget); shop.buy(line); }} onpointerdown={(event) => hold(event, () => shop.buy(line))} oncontextmenu={(event) => event.preventDefault()}
       onpointerenter={(event) => { if (event.pointerType === 'mouse' && player.toggles.hover[0]) shop.buy(line); }} onpointerleave={release}
+      onfocus={() => { if (global.hotkeys.tab && player.toggles.hover[0]) shop.buy(line); }}
     >
       {#if line.state === 'owned'}
         ✓ {line.max > 1 ? 'Max' : 'Owned'}
@@ -105,13 +131,14 @@
       <div class="inside">
         <header>
           <p class="energy"><b>{shop.price(shop.facts.energy)}</b> Energy</p>
-          <button type="button" aria-disabled={!shop.ready} onclick={() => { original('createAllUpgrades')?.press(); shop.settle(); }}>Buy all ready</button>
-          <p>{hint(shop.facts)}</p>
+          <button type="button" aria-disabled={!shop.ready} onclick={buyAll} onpointerdown={(event) => hold(event, buyAll)} onpointerleave={release}>Buy all ready</button>
+          <p>{shop.hint}</p>
           {#each ['toggleHover0', 'toggleMax0'] as id (id)}
             {#if original(id)}<button type="button" class="option" onclick={() => original(id)?.press()}>{original(id)?.text}</button>{/if}
           {/each}
         </header>
-        <div class="list" bind:this={list} role="presentation" onpointerleave={(event) => { if (event.pointerType === 'mouse') shop.settle(); }}>
+        <div class="list" bind:this={list} role="presentation" onpointerenter={() => { shop.busy = true; }} onpointerleave={(event) => { if (event.pointerType === 'mouse') shop.settle(); }}
+          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null)) shop.settle(); }}>
           {#each shop.groups as { title, lines } (title)}
             {#if title === 'Owned'}
               <details>
@@ -165,7 +192,9 @@
   .what b { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
   .what span { color: #98a2b0; font-size: 0.8rem; }
   .what .detail { color: #7fd6e8; }
+  :global(html.beside) .what span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .locked .detail { color: #98a2b0; }
+  .owned .what .detail { color: #98a2b0; }
   .owned .what b { color: #98a2b0; font-weight: 400; }
   .levels { display: flex; gap: 3px; margin-top: 4px; }
   .levels i { width: 12px; height: 4px; border-radius: 2px; background: #334155; }

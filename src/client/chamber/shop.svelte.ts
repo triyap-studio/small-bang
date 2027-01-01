@@ -3,7 +3,7 @@ import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
-import { arrange, lines, type Affects, type Facts, type Group, type Item, type Line } from './upgrades.ts';
+import { arrange, hint, lines, turned, type Affects, type Facts, type Group, type Item, type Line } from './upgrades.ts';
 
 /** Microworld, as in `stage.active`. */
 const STAGE = 1;
@@ -52,6 +52,10 @@ function read(): Facts {
 /** Microworld's upgrades, bought only through the game's own function. */
 export class Shop {
   facts = $state.raw(read());
+  /** About Energy. It waits for the pointer too: a longer one would push the lines down. */
+  hint = $state(hint(this.facts));
+  /** The pointer may be on the list: no line may move. */
+  busy = false;
   /** Just bought, and not put away yet. */
   #fresh = $state.raw<ReadonlySet<string>>(new Set());
   /** What a narrow screen shows. */
@@ -65,18 +69,25 @@ export class Shop {
 
   constructor(bought: (affects: Affects) => void) { this.#bought = bought; }
 
-  update(): void { this.facts = read(); }
+  update(): void {
+    const before = this.#lines;
+    this.facts = read();
+    // By the player, a shortcut or an auto: the line moves only once nobody can be pressing there.
+    const owned = this.busy ? turned(before, this.#lines) : [];
+    if (owned.length) this.#fresh = new Set([...this.#fresh, ...owned]);
+    if (!this.busy) this.hint = hint(this.facts);
+  }
 
-  buy({ id, kind, index, affects }: Line): boolean {
-    if (!buyUpgrades(index, STAGE, kind)) return false;
-    this.#fresh = new Set([...this.#fresh, id]);
+  buy({ kind, index, affects }: Line): void {
+    if (!this.shown || !buyUpgrades(index, STAGE, kind)) return;
     this.update();
     this.#bought(affects);
-    return true;
   }
 
   /** What was just bought joins the owned ones: only when no pointer can be on the list. */
   settle(): void {
+    this.busy = false;
+    this.hint = hint(this.facts);
     if (this.#fresh.size) this.#fresh = new Set();
   }
 

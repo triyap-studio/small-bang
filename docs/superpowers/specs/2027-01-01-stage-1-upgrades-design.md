@@ -1,6 +1,6 @@
 # Stage 1, upgrades beside the chamber
 
-Status: approved on 2027-01-01 on a playable mockup (`2027-01-01-stage-1-upgrades-mockup.html`, throwaway, sample growth, real prices): layout A. "My call" marks what the
+Status: approved on 2027-01-01 on a playable mockup (throwaway, deleted since; sample growth, real prices): layout A. "My call" marks what the
 user has not confirmed. Completes [the animated screen](2027-01-01-stage-1-screen-design.md), whose rules all apply.
 
 ## Why
@@ -27,7 +27,7 @@ offers in this stage can no longer be reached; or when a line moves under the po
 | Has levels | one small mark for each level |
 | Owned | goes to a folded "Owned" section at the end |
 
-- Real numbers where the game gives them: "1.55 → 6.20 particles a second".
+- Real numbers where the game gives them: "1.55 → 6.20 a second". An upgrade that does nothing alone says so: "Works once you own Tritium".
 - Pressing a line opens it: the game's own full description, with its live numbers.
 - Pointing at a line outlines the structure it improves. Buying makes the matching bodies in the chamber swell.
 - A line just bought stays in place, marked as owned, until the pointer leaves the list, the player presses elsewhere or changes view.
@@ -39,7 +39,8 @@ offers in this stage can no longer be reached; or when a line moves under the po
 **Same moments as the original:** the panel appears when the Upgrade tab would: 12 particles made, which gives just enough Energy for Electrons. Electrons, Protons, Neutrons and Superposition show from
 then on, Protons and Neutrons locked until there is an atom or a molecule. The rest shows once Superposition is owned.
 
-**The Upgrade tab** has no button in this stage, and the tab keys skip it. It comes back in all other stages and in true vacuum.
+**The Upgrade tab** has no button in this stage, and the tab keys skip it. It comes back in all other stages and in true vacuum, and
+stays here late in the game when it also holds the Elements.
 
 **Still there:** "Create all", "Hover to create" and "Max create" (shown when the original shows them), buying again while the button is
 held, hotkeys, the footer shortcut, auto options, screen reader announcements.
@@ -69,6 +70,8 @@ Upgrade tab of the stages where they can.
   out no price: a button always shows the price of the next level.
 - With "Max create" on and two levels or more affordable, the button says "Buy max".
 - When the game no longer spends Energy on upgrades (a later bonus), the sentence at the top says so.
+- Nothing moves while the pointer may be on the list, whoever buys: lines keep their height, and on a narrow screen the page follows the
+  button just pressed.
 - If the panel fails, it disappears and the Upgrade tab's button comes back. The chamber is not affected.
 - Usable by keyboard and with a screen reader; every button at least 44 px high; readable from 360 px wide and with the largest text
   size; no movement of its own with reduced motion.
