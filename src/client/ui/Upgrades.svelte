@@ -1,7 +1,7 @@
 <script lang="ts">
   import { global, player } from '../../../Source_TS/Player.ts';
   import type { Shop } from '../chamber/shop.svelte.ts';
-  import { OWNED, type Affects, type Line } from '../chamber/upgrades.ts';
+  import { type Affects, type Line } from '../chamber/upgrades.ts';
 
   let { shop, failed, changed }: { shop: Shop; failed: (error: unknown) => void; changed: () => void } = $props();
 
@@ -154,11 +154,11 @@
           {/each}
         </header>
         <div class="list" bind:this={list} role="presentation" onpointerenter={() => { shop.busy = true; }} onpointerleave={(event) => { if (event.pointerType === 'mouse') shop.settle(); }}
-          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null)) shop.settle(); }}>
-          {#each shop.groups as { title, lines } (title)}
-            {#if title === OWNED}
+          onfocusin={() => { shop.busy = true; }} onfocusout={(event) => { if (!list?.contains(event.relatedTarget as Node | null) && !list?.matches(':hover')) shop.settle(); }}>
+          {#each shop.groups as { key: group, title, lines } (group)}
+            {#if group === 'owned'}
               <details>
-                <summary>{OWNED} <em>{lines.length}</em></summary>
+                <summary>{title} <em>{lines.length}</em></summary>
                 {#each lines as line (line.id)}{@render row(line)}{/each}
               </details>
             {:else}
@@ -208,7 +208,8 @@
   .what b { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
   .what span { color: #98a2b0; font-size: 0.8rem; }
   .what .detail { color: #7fd6e8; }
-  :global(html.beside) .what span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Always one line: what it says changes, and the lines under it must not move. */
+  .what span:not(.levels) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .locked .detail { color: #98a2b0; }
   .owned .what .detail { color: #98a2b0; }
   .owned .what b { color: #98a2b0; font-weight: 400; }

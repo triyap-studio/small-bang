@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arrange, owned, type Item } from '../../src/client/chamber/upgrades.ts';
-import { waterHint, waterLines, type WaterFacts } from '../../src/client/chamber/waterUpgrades.ts';
+import { waterHint, waterLines, waterTitles, type WaterFacts } from '../../src/client/chamber/waterUpgrades.ts';
 
 const UPGRADES = [10, 1e6, 1e10, 1e3, 1e4, 2e9, 5e20, 1e28];
 const RESEARCHES = [[10, 1.366, 8], [400, 5, 8], [1e4, 100, 4], [1e5, 1e3, 4], [1e14, 1e3, 2], [1e22, 1e4, 1]] as const;
@@ -63,9 +63,9 @@ test('real numbers', () => {
 describe('the state of a line', () => {
   test('the first needs a Drop', () => expect(find('upgrades0', { drops: 50, closed: ['upgrades0'] })).toMatchObject({ state: 'locked', detail: 'Make a Drop first' }));
   test('what does nothing alone says so', () => {
-    expect(find('researches2').detail).toBe('Works once you own Surface tension');
-    expect(find('researches4').detail).toBe('Works once you own Stream');
-    expect(find('researchesExtra2').detail).toBe('Works once you own Rain Clouds');
+    expect(find('researches2').detail).toBe('Works with Surface tension');
+    expect(find('researches4').detail).toBe('Works with Stream');
+    expect(find('researchesExtra2').detail).toBe('Works with Rain Clouds');
   });
   test('a line is as tall in every state, bought or lost again', () => {
     for (const { id, max } of waterLines(facts({ seen: ALL, vaporization: true, tsunami: true }))) {
@@ -87,9 +87,15 @@ describe('the state of a line', () => {
 });
 
 test('the groups, and what Vaporization takes back', () => {
-  const titles = (over: Parameters<typeof facts>[0]): string[] => { const all = waterLines(facts(over)); return arrange(all, owned(all)).map(({ title }) => title); };
+  const titles = (over: Parameters<typeof facts>[0]): string[] => { const all = waterLines(facts(over)); return arrange(all, owned(all), waterTitles(facts(over))).map(({ title }) => title); };
   expect(titles({})).toEqual(['Upgrades', 'Researches', 'Automation']);
   expect(titles({ vaporization: true, levels: { upgrades2: 1 }, seen: ALL })).toEqual(['Upgrades, lost at each Vaporization', 'Clouds', 'Researches', 'Automation', 'Owned']);
   expect(waterHint(facts())).toBe('Upgrades cost Drops, like your Puddles do.');
   expect(waterHint(facts({ vaporization: true }))).toBe('Upgrades cost Drops. Vaporization takes them back; researches stay.');
+});
+
+test('the title changes, the group stays the same one: its lines are not made again', () => {
+  const keys = (vaporization: boolean) => { const over = facts({ vaporization, seen: ALL }); return arrange(waterLines(over), new Set(), waterTitles(over)).map(({ key }) => key); };
+  expect(keys(false)[0]).toBe('upgrades');
+  expect(keys(true)[0]).toBe('upgrades');
 });

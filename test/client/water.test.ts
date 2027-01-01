@@ -105,8 +105,11 @@ describe('the valley', () => {
     water.calm = true;
     run(2, () => reading(), () => expect(water.drops.length + water.moles.length).toBe(0));
     for (const { wet } of water.ripples) expect(wet).toBe(true);
-    run(2, () => ({ ...EMPTY, clouds: 12 }), () => expect(water.vapour).toEqual([]));
-    expect(water.levels).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    const full = water.levels[0]!;
+    water.step(1 / 60, { ...EMPTY, clouds: 12 }, SIZE);
+    expect(water.levels[0], 'it does not blink').toBeGreaterThan(full * 0.9);
+    run(4, () => ({ ...EMPTY, clouds: 12 }), () => expect(water.vapour).toEqual([]));
+    for (const one of water.levels) expect(one).toBeLessThan(0.03);
   });
   test('after a while away, nothing is left of before', () => {
     run(2, () => reading());

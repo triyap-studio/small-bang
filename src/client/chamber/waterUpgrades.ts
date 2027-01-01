@@ -1,6 +1,6 @@
 /** What the list of upgrades says in Submerged: facts of the game in, lines out. No page and no game here. */
 
-import { says, write, type Item, type Line, type Words } from './upgrades.ts';
+import { says, TITLES, write, type Item, type Line, type Titles, type Words } from './upgrades.ts';
 
 export interface WaterFacts {
   drops: number;
@@ -65,10 +65,10 @@ const NEEDS: Record<string, number> = {
 };
 
 export function waterLines({ drops, max, vaporization, seen, tsunami, items, numbers }: WaterFacts): Line[] {
-  const groups = { upgrades: vaporization ? 'Upgrades, lost at each Vaporization' : 'Upgrades', researchesExtra: 'Clouds', researches: 'Researches', ASR: 'Automation' };
-  return write(items, WORDS, numbers, { has: drops, free: false, max, multiplies: true }, groups, (id) =>
+  return write(items, WORDS, numbers, { has: drops, free: false, max, multiplies: true }, (id) =>
     (!(id in NEEDS) || seen[NEEDS[id]!]!) && (vaporization || !id.startsWith('researchesExtra')) && (tsunami || id !== 'upgrades7'));
 }
 
+export const waterTitles = ({ vaporization }: WaterFacts): Titles => vaporization ? { ...TITLES, upgrades: 'Upgrades, lost at each Vaporization' } : TITLES;
 export const waterHint = ({ vaporization }: WaterFacts): string =>
   vaporization ? 'Upgrades cost Drops. Vaporization takes them back; researches stay.' : 'Upgrades cost Drops, like your Puddles do.';

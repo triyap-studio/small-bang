@@ -39,8 +39,6 @@ export interface Facts {
 export type State = 'owned' | 'ready' | 'short' | 'locked';
 export interface Line extends Item {
   id: string;
-  /** The title it goes under. */
-  group: string;
   affects: Affects;
   effect: string;
   detail: string | null;
@@ -63,7 +61,7 @@ export function says<N>(affects: Affects, effect: string | Words<N>['effect'], d
 export interface Purse { has: number; /** Buying spends nothing. */ free: boolean; /** "Max create" counts now. */ max: boolean; /** Each level multiplies the price, or adds to it. */ multiplies: boolean }
 
 /** The lines of `words`, in that order, without those the game does not show yet. */
-export function write<N>(items: Item[], words: Record<string, Words<N>>, numbers: N, { has, free, max, multiplies }: Purse, groups: Record<Kind, string>, shown: (id: string) => boolean): Line[] {
+export function write<N>(items: Item[], words: Record<string, Words<N>>, numbers: N, { has, free, max, multiplies }: Purse, shown: (id: string) => boolean): Line[] {
   const known = new Map(items.map((item) => [`${item.kind}${item.index}`, item]));
   return Object.entries(words).flatMap(([id, { affects, effect, detail, needs, after }]) => {
     const item = known.get(id);
@@ -75,9 +73,8 @@ export function write<N>(items: Item[], words: Record<string, Words<N>>, numbers
     const second = multiplies ? cost * scaling : cost + scaling;
     return [{
       ...item, id, state, affects,
-      group: groups[item.kind],
       effect: effect(numbers),
-      detail: (state === 'locked' ? needs : undefined) ?? (other?.level === 0 ? `Works once you own ${other.name}` : undefined) ?? detail?.(numbers) ?? null,
+      detail: (state === 'locked' ? needs : undefined) ?? (other?.level === 0 ? `Works with ${other.name}` : undefined) ?? detail?.(numbers) ?? null,
       missing: enough ? 0 : cost - has,
       filled: enough ? 1 : Math.max(0, has / cost),
       many: state === 'ready' && max && scaling > 0 && item.max - level > 1 && has >= (free ? second : cost + second),
@@ -103,24 +100,23 @@ const WORDS: Record<string, Said> = {
   researches5: says('discharge', 'Discharge goals speed up Tritium', undefined, { after: 'upgrades8' }),
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto ? `Next: ${auto}` : 'All three')),
 };
-const GROUPS = { upgrades: 'Upgrades', researchesExtra: '', researches: 'Researches', ASR: 'Automation' };
+export type Titles = Record<Kind, string>;
+export const TITLES: Titles = { upgrades: 'Upgrades', researchesExtra: 'Clouds', researches: 'Researches', ASR: 'Automation' };
 /** Shown from the start: up to Superposition, which opens the others. */
 const FIRST = ['upgrades2', 'upgrades3', 'upgrades4', 'upgrades5'];
 
 export function lines({ energy, free, max, superposition, items, numbers }: Facts): Line[] {
-  return write(items, WORDS, numbers, { has: energy, free, max, multiplies: false }, GROUPS, (id) => superposition || FIRST.includes(id));
+  return write(items, WORDS, numbers, { has: energy, free, max, multiplies: false }, (id) => superposition || FIRST.includes(id));
 }
 
 export const owned = (all: Line[]): Set<string> => new Set(all.filter(({ state }) => state === 'owned').map(({ id }) => id));
 
-export interface Group { title: string; lines: Line[] }
-export const OWNED = 'Owned';
+/** `key` stays the same when the title changes. */
+export interface Group { key: Kind | 'owned'; title: string; lines: Line[] }
 /** `away` go last, under "Owned". It is not always what is owned: nothing moves while the pointer may be on a line. */
-export function arrange(all: Line[], away: ReadonlySet<string>): Group[] {
-  const groups = new Map<string, Line[]>();
-  for (const line of all) if (!away.has(line.id)) groups.set(line.group, [...groups.get(line.group) ?? [], line]);
-  const last = all.filter(({ id }) => away.has(id));
-  return [...groups, ...(last.length ? [[OWNED, last] as const] : [])].map(([title, lines]) => ({ title, lines }));
+export function arrange(all: Line[], away: ReadonlySet<string>, titles: Titles = TITLES): Group[] {
+  const kinds = (Object.keys(titles) as Kind[]).map((key): Group => ({ key, title: titles[key], lines: all.filter(({ id, kind }) => kind === key && !away.has(id)) }));
+  return [...kinds, { key: 'owned' as const, title: 'Owned', lines: all.filter(({ id }) => away.has(id)) }].filter((group) => group.lines.length > 0);
 }
 
 export function hint({ free, superposition }: Facts): string {

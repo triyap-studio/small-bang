@@ -135,7 +135,7 @@ export class Water {
     else now.made.forEach((made, i) => { if (made > before.made[i]!) this.#made(i, size); });
     if (boosted) this.#boost(boosted, size);
 
-    this.levels = this.levels.map((was, i) => this.calm ? target[i]! : was + (target[i]! - was) * Math.min(1, seconds * (target[i]! < was ? 1.5 : 2.4)));
+    this.levels = this.levels.map((was, i) => was + (target[i]! - was) * Math.min(1, seconds * (target[i]! < was ? 1.5 : 2.4)));
     this.clouds += (clouds - this.clouds) * Math.min(1, seconds * 1.2);
     if (Math.abs(clouds - this.clouds) < 0.01) this.clouds = clouds;
 

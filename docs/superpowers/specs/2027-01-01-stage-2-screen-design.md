@@ -51,8 +51,8 @@ One valley at night, seen from the side, empty at first. It fills up as the game
 ## How it behaves
 
 - All of stage 1's rules: the scene reads and never writes; `buyUpgrades` alone buys; a failure gives the original page back.
-- **New here, upgrades can be lost**, even by auto Vaporization: while the pointer may be on the list, no line changes group, whether it was
-  just bought or just lost.
+- **New here, upgrades can be lost**, even by auto Vaporization: while the pointer may be on the list, no line changes group, height or
+  title, whether it was just bought or just lost.
 - Reduced motion: no rain, no rising water; levels and clouds change by fading.
 - A slow device gets less rain.
 

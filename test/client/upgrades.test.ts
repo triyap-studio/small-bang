@@ -55,9 +55,9 @@ describe('the state of a line', () => {
   });
   test('what does nothing alone says so', () => {
     const over = { superposition: true };
-    expect(find('researches0', over).detail).toBe('Works once you own Protium');
-    expect(find('researches1', over).detail).toBe('Works once you own Deuterium');
-    for (const id of ['upgrades9', 'researches2', 'researches5']) expect(find(id, over).detail).toBe('Works once you own Tritium');
+    expect(find('researches0', over).detail).toBe('Works with Protium');
+    expect(find('researches1', over).detail).toBe('Works with Deuterium');
+    for (const id of ['upgrades9', 'researches2', 'researches5']) expect(find(id, over).detail).toBe('Works with Tritium');
     expect(find('researches0', { ...over, levels: { upgrades6: 1 } }).detail).toBeNull();
   });
   test('"Buy max" only when two levels are affordable', () => {

@@ -265,7 +265,7 @@ function drawVapour(on: Screen, water: Water, size: Size): void {
 }
 
 export function drawWater(screen: Screen, backdrop: Screen, water: Water, now: WaterReading, size: Size): void {
-  const key = `${backdrop.canvas.width} ${backdrop.canvas.height}`;
+  const key = `${size.width} ${size.height} ${backdrop.canvas.width}`;
   let still = drawn.get(backdrop);
   if (still?.key !== key) {
     still = { key, ground: drawBackdrop(backdrop, size) };

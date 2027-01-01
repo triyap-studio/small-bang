@@ -3,8 +3,8 @@ import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
-import { arrange, hint, lines, owned, type Affects, type Group, type Item, type Line } from './upgrades.ts';
-import { waterHint, waterLines } from './waterUpgrades.ts';
+import { arrange, hint, lines, owned, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
+import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
@@ -13,6 +13,7 @@ interface Seen {
   money: number;
   currency: 'Energy' | 'Drops';
   hint: string;
+  titles: Titles;
   lines: Line[];
 }
 type Stage = Seen['stage'];
@@ -63,14 +64,14 @@ function readMicroworld(): Seen {
       auto: auto(1),
     },
   };
-  return { stage: 1, money: energy, currency: 'Energy', hint: hint(facts), lines: lines(facts) };
+  return { stage: 1, money: energy, currency: 'Energy', hint: hint(facts), titles: TITLES, lines: lines(facts) };
 }
 
-/** A boost now, and with one more level if there is one. */
-function grown(kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number): [string, string | null] {
+/** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */
+function grown(kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, counts = player[kind][2]![index]!): [string, string | null] {
   const level = player[kind][2]![index]!;
   const write = (at: number): string => format(boost(at), { padding: true });
-  return [write(level), level < global[`${kind}Info`][2]!.max[index]! ? write(level + 1) : null];
+  return [write(counts), level < global[`${kind}Info`][2]!.max[index]! ? write(level + 1) : null];
 }
 function readSubmerged(): Seen {
   const structures = player.buildings[2];
@@ -79,6 +80,8 @@ function readSubmerged(): Seen {
   // Inside the Void, as in the original's own descriptions.
   const weaker = player.challenges.active === 0 && player.toggles.supervoid;
   const drops = structures[1].current.toNumber();
+  // Before the first Puddle, the whole level of Rain Clouds works.
+  const raining = structures[2].true < 1 ? player.researchesExtra[2]![1]! : global.vaporizationInfo.S2Extra1;
   const facts = {
     drops,
     max: isMax(),
@@ -93,14 +96,14 @@ function readSubmerged(): Seen {
       spread: format(calculateEffects.S2Upgrade1(), { padding: true }),
       tension: grown('researches', 2, (level) => calculateEffects.S2Upgrade3(calculateEffects.S2Upgrade3_power(level))),
       stress: grown('researches', 3, (level) => calculateEffects.S2Upgrade4(calculateEffects.S2Upgrade4_power(level))),
-      rain: grown('researchesExtra', 1, (level) => calculateEffects.S2Extra1(level)),
-      storm: format(calculateEffects.S2Extra2(calculateEffects.S2Extra1(player.researchesExtra[2]![1]!), 1), { padding: true }),
+      rain: grown('researchesExtra', 1, (level) => calculateEffects.S2Extra1(level), raining),
+      storm: format(calculateEffects.S2Extra2(calculateEffects.S2Extra1(raining), 1), { padding: true }),
       ponds: added(3, 1 + more!), lakes: added(4, 1 + moreLakes!), seas: added(5, 1 + moreSeas!),
       morePonds: added(3, 1), moreLakes: added(4, 1),
       auto: auto(2),
     },
   };
-  return { stage: 2, money: drops, currency: 'Drops', hint: waterHint(facts), lines: waterLines(facts) };
+  return { stage: 2, money: drops, currency: 'Drops', hint: waterHint(facts), titles: waterTitles(facts), lines: waterLines(facts) };
 }
 const read = (): Seen => player.stage.active === 2 ? readSubmerged() : readMicroworld();
 
@@ -109,6 +112,8 @@ export class Shop {
   seen = $state.raw(read());
   /** Where the money comes from. It waits for the pointer too: a longer one would push the lines down. */
   hint = $state(this.seen.hint);
+  /** So do the titles. */
+  #titles = $state.raw(this.seen.titles);
   /** The pointer may be on the list: no line may move. */
   busy = false;
   /** The lines under "Owned": those that are, unless one was bought or lost while the pointer may be on the list. */
@@ -117,7 +122,7 @@ export class Shop {
   view = $state<'structures' | 'upgrades'>('structures');
   /** The game's own list would be shown too. */
   shown = $state(false);
-  readonly groups: Group[] = $derived(arrange(this.seen.lines, this.#away));
+  readonly groups: Group[] = $derived(arrange(this.seen.lines, this.#away, this.#titles));
   readonly ready = $derived(this.seen.lines.filter(({ state }) => state === 'ready').length);
   #bought: (affects: Affects) => void;
 
@@ -144,6 +149,7 @@ export class Shop {
 
   #tidy(): void {
     this.hint = this.seen.hint;
+    this.#titles = this.seen.titles;
     const now = owned(this.seen.lines);
     if (now.size !== this.#away.size || [...now].some((id) => !this.#away.has(id))) this.#away = now;
   }
