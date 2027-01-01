@@ -1,5 +1,6 @@
 import type { Moment } from '../../../Source_TS/Bridge.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
+import type { Heard } from '../lib/sound.svelte.ts';
 import { draw } from './draw.ts';
 import { charge, World, type Reading } from './world.ts';
 
@@ -8,6 +9,7 @@ const SLOW = 24;
 const FAST = 18;
 const AVERAGE_OF = 60;
 const SHARPEST = 2;
+const NAMES = ['particle', 'atom', 'molecule'] as const;
 const AROUND = 2 * Math.PI * 15;
 
 export interface Chamber {
@@ -15,6 +17,10 @@ export interface Chamber {
   refreshed(): void;
   /** Something happened in the game. */
   told(moment: Moment): void;
+  /** What a moment sounds like: making something has one sound for each structure, while the chamber is on screen. */
+  named(moment: Moment): Heard;
+  /** From 0 to 1. */
+  charge(): number;
 }
 
 /** Microworld's own panel, and only there. */
@@ -81,6 +87,8 @@ export function openChamber(): Chamber | null {
   let last: number | null = null;
   let times: number[] = [];
   let broken = false;
+  /** What was made, as last seen. */
+  let made: number[] = [];
 
   const resized = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = canvas;
@@ -130,6 +138,7 @@ export function openChamber(): Chamber | null {
       const seconds = last === null ? Infinity : (time - last) / 1000;
       if (last !== null && seconds < 1) measure(time - last);
       last = time;
+      ({ made } = now);
       if (size.width) {
         world.step(seconds, now, size);
         draw(screen, trails, world, now, size, Math.min(0.05, seconds));
@@ -153,5 +162,13 @@ export function openChamber(): Chamber | null {
     told(moment) {
       if (moment === 'discharge' && frame) world.discharge();
     },
+    named(moment) {
+      if (moment !== 'made' || !frame) return moment;
+      const before = made;
+      ({ made } = read());
+      const index = made.findLastIndex((count, i) => count > (before[i] ?? count));
+      return NAMES[index] ?? moment;
+    },
+    charge: () => charge(read()),
   };
 }

@@ -1,14 +1,18 @@
 import type { Moment } from '../../../Source_TS/Bridge.ts';
 import type { Box } from './storage.ts';
 
+/** What the game tells, and what the chamber makes of it. */
+export type Heard = Moment | 'particle' | 'atom' | 'molecule';
+
 const KEY = 'smallbang.sound';
 /** In a second, of any kind; the last ones are kept for the great moments. */
 const MOST = 8;
 const MOST_SMALL = 6;
-const GREAT: ReadonlySet<Moment> = new Set(['discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end']);
+const GREAT: ReadonlySet<Heard> = new Set(['discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end']);
 /** In ms, before the same one is heard again. */
-const AGAIN: Partial<Record<Moment, number>> = { made: 70, refused: 350, upgrade: 90 };
+const AGAIN: Partial<Record<Heard, number>> = { made: 70, particle: 70, atom: 110, refused: 350, upgrade: 90 };
 const AGAIN_OTHERWISE = 150;
+const HUM_AGAIN = 1000;
 
 export interface SoundDeps {
   box: Box;
@@ -22,8 +26,11 @@ interface Noise { from: number; to: number; length: number; volume: number }
 type Recipe = (Tone | Noise)[];
 
 /** A quiet laboratory: ticks of a particle counter, glass, a low hum. */
-const RECIPES: Record<Moment, Recipe> = {
+const RECIPES: Record<Heard, Recipe> = {
   made: [{ from: 5200, to: 2600, length: 0.035, volume: 0.5 }, { pitch: 1480, to: 1320, length: 0.06, volume: 0.1 }],
+  particle: [{ from: 5600, to: 2800, length: 0.025, volume: 0.5 }, { pitch: 1568, to: 1397, length: 0.05, volume: 0.09 }],
+  atom: [{ pitch: 1760, length: 0.35, volume: 0.1 }, { pitch: 2640, length: 0.28, volume: 0.05 }, { from: 5200, to: 2600, length: 0.03, volume: 0.25 }],
+  molecule: [{ pitch: 294, length: 0.5, volume: 0.13 }, { pitch: 440, length: 0.45, volume: 0.09 }, { pitch: 587, length: 0.4, volume: 0.06 }],
   upgrade: [{ pitch: 880, length: 0.3, volume: 0.16 }, { pitch: 2217, length: 0.22, volume: 0.05 }],
   unlock: [{ pitch: 659, length: 0.38, volume: 0.14 }, { pitch: 988, length: 0.4, volume: 0.1 }, { pitch: 2637, length: 0.3, volume: 0.03 }],
   refused: [{ pitch: 130, to: 98, length: 0.12, volume: 0.2, type: 'triangle' }],
@@ -54,10 +61,11 @@ export class Sound {
   #volume = $state(0.5);
   #deps: SoundDeps;
   #audio: AudioContext | null = null;
-  #waiting = new Set<Moment>();
+  #waiting = new Set<Heard>();
   /** When each of the latest sounds started. */
   #last: number[] = [];
-  #lastOf = new Map<Moment, number>();
+  #lastOf = new Map<Heard, number>();
+  #hummed = -Infinity;
 
   constructor(deps: SoundDeps) {
     this.#deps = deps;
@@ -80,9 +88,31 @@ export class Sound {
   }
 
   /** All that one press did is heard together. */
-  play(moment: Moment): void {
+  play(moment: Heard): void {
     if (this.#waiting.size === 0) queueMicrotask(() => this.#flush());
     this.#waiting.add(moment);
+  }
+
+  /** The chamber under tension, for a moment: higher as the charge, from 0 to 1, grows. */
+  hum(charge: number): void {
+    const now = this.#deps.now();
+    if (!this.#audible() || now - this.#hummed < HUM_AGAIN) return;
+    this.#hummed = now;
+    const pitch = 55 * 2 ** charge;
+    const audio = this.#audio!;
+    const out = this.#out(audio);
+    tone(audio, out, { pitch, to: pitch * 1.03, length: 1.6, volume: 0.04 + 0.04 * charge, type: 'triangle' });
+  }
+
+  #audible(): boolean {
+    return this.#audio?.state === 'running' && !this.#deps.hidden() && this.#on && this.#volume > 0;
+  }
+
+  #out(audio: AudioContext): GainNode {
+    const out = audio.createGain();
+    out.gain.value = this.#volume;
+    out.connect(audio.destination);
+    return out;
   }
 
   #flush(): void {
@@ -94,18 +124,16 @@ export class Sound {
     }
   }
 
-  #start(moment: Moment): void {
+  #start(moment: Heard): void {
     const audio = this.#audio;
-    if (!audio || audio.state !== 'running' || this.#deps.hidden() || !this.#on || this.#volume <= 0) return;
+    if (!audio || !this.#audible()) return;
     const now = this.#deps.now();
     this.#last = this.#last.filter((at) => now - at < 1000);
     if (this.#last.length >= (GREAT.has(moment) ? MOST : MOST_SMALL)) return;
     if (now - (this.#lastOf.get(moment) ?? -Infinity) < (AGAIN[moment] ?? AGAIN_OTHERWISE)) return;
     this.#last.push(now);
     this.#lastOf.set(moment, now);
-    const out = audio.createGain();
-    out.gain.value = this.#volume;
-    out.connect(audio.destination);
+    const out = this.#out(audio);
     for (const part of RECIPES[moment]) 'pitch' in part ? tone(audio, out, part) : noise(audio, out, part);
   }
 

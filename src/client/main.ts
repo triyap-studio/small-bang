@@ -64,7 +64,12 @@ async function start(): Promise<void> {
   const sound = new Sound({ box: browserBox, now: () => performance.now(), hidden: () => document.hidden, context: () => new AudioContext() });
   for (const press of ['pointerdown', 'keydown']) document.addEventListener(press, () => { sound.wake(); cloud.touched(); }, { capture: true, passive: true });
   const chamber = (await import('./chamber/chamber.ts')).openChamber();
-  listen((moment) => { chamber?.told(moment); sound.play(moment); });
+  listen((moment) => {
+    chamber?.told(moment);
+    const heard = chamber?.named(moment) ?? moment;
+    sound.play(heard);
+    if (chamber && heard !== moment) sound.hum(chamber.charge());
+  });
   if (chamber) {
     bridge.refreshed = () => chamber.refreshed();
     chamber.refreshed();
