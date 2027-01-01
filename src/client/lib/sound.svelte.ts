@@ -2,7 +2,7 @@ import type { Moment } from '../../../Source_TS/Bridge.ts';
 import type { Box } from './storage.ts';
 
 /** What the game tells, and what the chamber makes of it. */
-export type Heard = Moment | 'particle' | 'atom' | 'molecule' | 'drop' | 'puddle' | 'basin' | 'grain' | 'rock' | 'globe' | 'ember' | 'star' | 'giant';
+export type Heard = Moment | 'particle' | 'atom' | 'molecule' | 'drop' | 'puddle' | 'basin' | 'grain' | 'rock' | 'globe' | 'ember' | 'star' | 'giant' | 'cloud' | 'swarm';
 
 const KEY = 'smallbang.sound';
 /** In a second, of any kind; the last ones are kept for the great moments. */
@@ -10,7 +10,7 @@ const MOST = 8;
 const MOST_SMALL = 6;
 const GREAT: ReadonlySet<Heard> = new Set(['discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end']);
 /** In ms, before the same one is heard again. */
-const AGAIN: Partial<Record<Heard, number>> = { made: 70, particle: 70, atom: 110, drop: 70, puddle: 110, grain: 70, rock: 110, ember: 70, star: 110, refused: 350, upgrade: 90 };
+const AGAIN: Partial<Record<Heard, number>> = { made: 70, particle: 70, atom: 110, drop: 70, puddle: 110, grain: 70, rock: 110, ember: 70, star: 110, cloud: 110, swarm: 110, refused: 350, upgrade: 90 };
 const AGAIN_OTHERWISE = 150;
 const HUM_AGAIN = 1000;
 
@@ -40,6 +40,8 @@ const RECIPES: Record<Heard, Recipe> = {
   ember: [{ from: 1500, to: 3400, length: 0.07, volume: 0.3 }, { pitch: 370, to: 466, length: 0.1, volume: 0.1 }],
   star: [{ pitch: 523, to: 540, length: 0.45, volume: 0.1 }, { pitch: 1047, length: 0.35, volume: 0.06 }, { from: 900, to: 4200, length: 0.14, volume: 0.2 }],
   giant: [{ pitch: 73, to: 110, length: 0.6, volume: 0.26 }, { pitch: 294, to: 330, length: 0.5, volume: 0.07 }, { from: 300, to: 1800, length: 0.35, volume: 0.3 }],
+  cloud: [{ from: 260, to: 1300, length: 0.45, volume: 0.35 }, { pitch: 196, to: 220, length: 0.5, volume: 0.08 }],
+  swarm: [{ pitch: 1319, length: 0.3, volume: 0.05 }, { pitch: 1760, length: 0.25, volume: 0.04 }, { pitch: 330, to: 349, length: 0.45, volume: 0.1 }],
   upgrade: [{ pitch: 880, length: 0.3, volume: 0.16 }, { pitch: 2217, length: 0.22, volume: 0.05 }],
   unlock: [{ pitch: 659, length: 0.38, volume: 0.14 }, { pitch: 988, length: 0.4, volume: 0.1 }, { pitch: 2637, length: 0.3, volume: 0.03 }],
   refused: [{ pitch: 130, to: 98, length: 0.12, volume: 0.2, type: 'triangle' }],

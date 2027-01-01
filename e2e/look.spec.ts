@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of the first four stages, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of the first five stages, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
@@ -21,6 +21,7 @@ async function look(page: Page, name: string): Promise<void> {
   // Something has to be for sale.
   if (name !== 'vacuum') save.researches[Number(name.at(-1))][1] = 0;
   if (name === 'stage4') save.collapse.mass = 1;
+  if (name === 'stage5') save.buildings[4][0].current = '1e60';
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);

@@ -11,6 +11,7 @@
     dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], rank: ['reset0Main'],
     brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
     mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
+    nebula: ['building1'], cluster: ['building2'], galaxy: ['building3'], merge: ['reset0Main'],
     all: ['building1', 'building2', 'building3', 'building4', 'building5'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
@@ -130,7 +131,15 @@
     {:else if affects === 'neutron'}
       <circle class="cold water" cx="12" cy="12" r="3" /><path class="cold" d="m14 10 6-7M14.5 11l7-5M10 14l-6 7M9.5 13l-7 5" />
     {:else if affects === 'hole'}
-      <circle class="bone" cx="12" cy="12" r="4.5" /><path class="hot" d="M7.5 11C3 12 1 14 2 15.500c2 2 18-1 20-5C23 8.5 20 8.5 16.5 10" />
+      <circle class="bone" cx="12" cy="12" r="4.5" /><path class="hot" d="M7.5 11C3 12 1 14 2 15.5c2 2 18-1 20-5C23 8.5 20 8.5 16.5 10" />
+    {:else if affects === 'nebula'}
+      <path class="hot" d="M7 17a4 4 0 0 1-1-7.8A5.5 5.5 0 0 1 16.5 8 4.5 4.5 0 0 1 17 17z" /><path class="bone" d="M9 12h.1M13 10h.1M15 14h.1M11 15h.1M4 4h.1M20 20h.1" />
+    {:else if affects === 'cluster'}
+      <circle class="bone" cx="12" cy="12" r="8.5" stroke-dasharray="0.1 3.8" stroke-width="2" /><circle class="bone" cx="12" cy="12" r="5" stroke-dasharray="0.1 3" stroke-width="2.2" /><circle class="full" cx="12" cy="12" r="2.2" />
+    {:else if affects === 'galaxy'}
+      <path class="cold" d="M12 12c3-4 8-2 8 2 0 5-7 8-12 6M12 12c-3 4-8 2-8-2 0-5 7-8 12-6" /><circle class="full" cx="12" cy="12" r="2.4" />
+    {:else if affects === 'merge'}
+      <path class="cold" d="M9 11a3 3 0 1 0-3 3c4 0 6-3 5-7M15 13a3 3 0 1 0 3-3c-4 0-6 3-5 7" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}

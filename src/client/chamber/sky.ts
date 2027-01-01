@@ -12,9 +12,9 @@ const NAMES = ['ember', 'star', 'giant', 'giant'] as const;
 const WORTH = 2;
 
 /** What all stars make a second. */
-function rate(): Overlimit {
-  const [, ...each] = global.buildingsInfo.producing[STAGE]!;
-  return new Overlimit(0).allPlus(...each.slice(0, 4).map((one) => new Overlimit(one!))).multiply(global.inflationInfo.globalSpeed);
+export function rate(): Overlimit {
+  const [, ...each] = global.buildingsInfo.producing[4]!;
+  return new Overlimit(0).allPlus(...each.slice(0, 5).map((one) => new Overlimit(one!))).multiply(global.inflationInfo.globalSpeed);
 }
 function read(): StarReading {
   const structures = player.buildings[STAGE];

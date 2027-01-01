@@ -4,13 +4,14 @@ import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
+import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
 import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
-import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
+import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Pair, type Titles } from './upgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
-  stage: 1 | 2 | 3 | 4;
+  stage: 1 | 2 | 3 | 4 | 5;
   /** What pays for it. */
   money: number;
   /** How the game writes it. */
@@ -147,7 +148,7 @@ function readAccretion(): Seen {
   return { stage: 3, money: mass, has: format(mass), currency: 'Mass', hint: dustHint(facts), titles: dustTitles(facts), lines: dustLines(facts) };
 }
 
-/** What a number holds. Beyond it, late in the game, an Element stays in the original's own table only. */
+/** What a number holds. Beyond it, late in the game, what is for sale stays in the original's own tab only. */
 const isHeld = ({ cost }: Item): boolean => Number.isFinite(cost);
 function readInterstellar(): Seen {
   const { mass, stars } = player.collapse;
@@ -205,7 +206,39 @@ function readInterstellar(): Seen {
   };
   return { stage: 4, money: dust, has: format(stardust), currency: 'Stardust', hint: starHint(facts), titles: starTitles(facts), lines: starLines(facts) };
 }
-const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion, 4: readInterstellar };
+
+function readIntergalactic(): Seen {
+  const stardust = player.buildings[4][0].current;
+  const dust = stardust.toNumber();
+  const upgrades = player.upgrades[5]!;
+  const [makes, boosts, , , formation] = player.researches[5]!;
+  const stars = global.buildingsInfo.name[4]!;
+  const { max } = global.researchesInfo[5]!;
+  const { milestones } = player;
+  // What one Galaxy multiplies by, with Quasar or without.
+  const base = 6 + calculateEffects.S5Upgrade2();
+  const facts = {
+    dust,
+    max: isMax(),
+    opened: [milestones[2]![0]! >= 7, milestones[3]![0]! >= 7, milestones[4]![1]! >= 8] as [boolean, boolean, boolean],
+    galaxies: player.researchesExtra[5]![0]! >= 1,
+    merge: milestones[5]![1]! >= 8,
+    universes: player.tree[1]![9]! >= 1 ? player.verses[0].true[1]! : -1,
+    bound: player.strangeness[5]![3]! >= 1,
+    items: items(5).filter(isHeld),
+    numbers: {
+      nebulas: format(calculateEffects.S5Upgrade0()),
+      clusters: format(calculateEffects.S5Upgrade1()),
+      galaxy: [format(base), upgrades[2] === 1 ? null : format(base + calculateEffects.S5Upgrade2(false, 1))] as Pair,
+      burst: format(1000 * 10 ** formation!),
+      makes: makes! >= max[0]! ? null : stars[Math.min(makes! + 2, 4)]!,
+      boosts: boosts! >= max[1]! ? null : stars[Math.max(3 - boosts!, 1)]!,
+      auto: autoKnown(auto(5)),
+    },
+  };
+  return { stage: 5, money: dust, has: format(stardust), currency: 'Stardust', hint: galaxyHint(facts), titles: galaxyTitles(facts), lines: galaxyLines(facts) };
+}
+const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion, 4: readInterstellar, 5: readIntergalactic };
 const read = (): Seen => (READ[player.stage.active] ?? readMicroworld)();
 
 const names = (lines: Line[]): Set<string> => new Set(lines.map(({ id }) => id));
