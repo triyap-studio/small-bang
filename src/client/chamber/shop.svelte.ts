@@ -4,7 +4,7 @@ import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
-import { starHint, starLines, starTitles } from './starUpgrades.ts';
+import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Titles } from './upgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
@@ -159,6 +159,8 @@ function readInterstellar(): Seen {
   const nova = player.researchesExtra[4]![0]!;
   const upgrades = player.upgrades[4]!;
   const all = items(4);
+  // The original changes this name only when its own description is open.
+  all.find(({ kind }) => kind === 'researchesExtra')!.name = ['Nova', 'Supernova', 'Hypernova'][Math.min(nova, 2)]!;
   // In the order the game checks them: the Solar mass first.
   const needs: Record<string, string> = {};
   for (const { kind, index, open } of all) {
@@ -266,9 +268,11 @@ export class Shop {
   }
 
   /** The game's own description, with its numbers of now. */
-  words({ kind, index }: Line): string {
+  words(line: Line): string {
+    const { kind, index } = line;
     // Read again each time the game is.
     const { stage } = this.seen;
+    if (isSecret(line, player.progress.element[1]!)) return 'Effect is not yet known.';
     if (kind === 'elements') return global.elementsInfo.effectText[index]!();
     return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][stage]!.effectText[index]!();
   }

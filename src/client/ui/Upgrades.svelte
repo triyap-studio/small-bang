@@ -139,13 +139,14 @@
 
 {#snippet row(line: Line)}
   <!-- svelte-ignore a11y_no_static_element_interactions (only outlines what the line improves) -->
-  <div class="line {line.state}" onpointerenter={(event) => mark(line, event.currentTarget)} onpointerleave={() => mark(null)} onfocusin={(event) => mark(line, event.currentTarget)} onfocusout={() => mark(null)}>
+  <div class={['line', line.state, { element: line.kind === 'elements' }]} onpointerenter={(event) => mark(line, event.currentTarget)} onpointerleave={() => mark(null)} onfocusin={(event) => mark(line, event.currentTarget)} onfocusout={() => mark(null)}>
     {@render drawing(line.affects)}
     <button type="button" class="what" aria-expanded={!!opened[key(line)]} onclick={() => { opened[key(line)] = !opened[key(line)]; }}>
       <b>{line.effect}</b>
       <span>{line.name}</span>
       {#if line.detail}<span class="detail">{line.detail}</span>{/if}
-      {#if line.max > 1}
+      <!-- In Interstellar an Element adds a level to one that has only one: the line must not grow then. -->
+      {#if line.max > 1 || (line.kind === 'researches' && shop.seen.stage === 4)}
         <span class="levels" role="img" aria-label="Level {line.level} of {line.max}">{#each { length: line.max } as _, i}<i class={{ on: i < line.level }}></i>{/each}</span>
       {/if}
     </button>
@@ -240,6 +241,8 @@
 
   .what { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0; border: 0; background: none; text-align: left; white-space: normal; line-height: 1.3; color: #e9e4d4; }
   .what b { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
+  /* What it does is known once it is bought, and may be longer. */
+  .list > .element .what b { display: flex; align-items: center; min-height: 2.4em; }
   .what span { color: #98a2b0; font-size: 0.8rem; }
   .what .detail { color: #7fd6e8; }
   /* Always one line: what it says changes, and the lines under it must not move. */

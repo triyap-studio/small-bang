@@ -80,6 +80,15 @@ test('an Element that waits for a Collapse stays where it was bought, then joins
   expect(groups({ levels: { elements1: 1 } })).toMatchObject({ elements: ['elements2'], owned: ['elements1'] });
 });
 
+test('what an Element does stays a secret until it was made once, and the line is as tall', () => {
+  const secret = (id: string, over: Over = {}) => find(id, { heaviest: 4, elements: 10, ...over });
+  expect(secret('elements7')).toMatchObject({ effect: 'Effect not known yet', detail: null, affects: 'all' });
+  expect(secret('elements6')).toMatchObject({ effect: 'Effect not known yet', detail: 'Make it to find out', affects: 'all' });
+  expect(secret('elements4').effect).toBe('All stars are 1.4× stronger');
+  expect(secret('elements6', { waiting: ['elements6'] }).detail).toBe('Their boost ^1.5');
+  expect(secret('elements7', { levels: { elements7: 1 } }).effect).toBe('Star system: 2 more levels');
+});
+
 test('a waiting Element is not for sale again', () => expect(find('elements1', { dust: 1e9, waiting: ['elements1'] }).state).toBe('owned'));
 
 test('endless Stardust', () => {

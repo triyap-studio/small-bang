@@ -1,5 +1,5 @@
 import Overlimit from '../../../Source_TS/Limit.ts';
-import { global, player } from '../../../Source_TS/Player.ts';
+import { effectsCache, global, player } from '../../../Source_TS/Player.ts';
 import { calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { drawStars } from './drawStars.ts';
@@ -34,10 +34,11 @@ function usable(): boolean {
   return player.upgrades[STAGE][0] === 1 && level < 3 &&
     (newMass > player.collapse.mass || (level < 2 && (starCheck.some((count) => count > 0) || player.elements.includes(0.5, 1))));
 }
-/** As the original works out its "Total boost after Collapse", without what only Galaxies add. */
+/** As the original works out its "Total boost after Collapse". */
 function gain(): number {
-  const { mass, S4Research4, star } = calculateEffects;
-  let gained = mass(true) / mass() * (S4Research4(true) / S4Research4());
+  const { mass, S4Research4, S5Upgrade2, star } = calculateEffects;
+  let gained = mass(true) / mass() * (S4Research4(true) / S4Research4()) *
+    (1 + (S5Upgrade2(true) - S5Upgrade2()) / effectsCache.galaxyBase) ** (player.buildings[5][3].true * 2);
   if (player.strangeness[STAGE][4]! < 2) {
     gained *= star[1](true) / star[1]() * (star[2](true) / star[2]());
     const [, brown, main, ...large] = global.buildingsInfo.producing[STAGE]!;

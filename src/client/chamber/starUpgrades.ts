@@ -95,6 +95,9 @@ const WORDS: Record<string, Words<StarFacts['numbers']>> = {
 /** Of those that come after the first ten, until Iron. */
 const AHEAD = 3;
 
+/** The game says what an Element does only once it was made. */
+export const isSecret = ({ kind, index, level }: Item, heaviest: number): boolean => kind === 'elements' && level === 0 && index > heaviest;
+
 export function starLines({ dust, max, remnants: [giant, , hole], opened, nucleosynthesis, heaviest, needs, items, numbers }: StarFacts): Line[] {
   const open = new Map(items.map((item) => [`${item.kind}${item.index}`, item.open]));
   const shown = (id: string): boolean => {
@@ -113,7 +116,10 @@ export function starLines({ dust, max, remnants: [giant, , hole], opened, nucleo
     }
   };
   return write(items, WORDS, numbers, { has: dust, free: false, max, multiplies: true }, shown)
-    .map((line) => line.state === 'locked' && needs[line.id] ? { ...line, detail: needs[line.id]! } : line);
+    .map((line) => {
+      if (isSecret(line, heaviest)) return { ...line, affects: 'all', effect: 'Effect not known yet', detail: line.detail === null ? null : 'Make it to find out' };
+      return line.state === 'locked' && needs[line.id] ? { ...line, detail: needs[line.id]! } : line;
+    });
 }
 
 export const starTitles = ({ loses }: StarFacts): Titles =>

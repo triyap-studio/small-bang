@@ -30,6 +30,7 @@ A nebula, empty at first. Stars light up in it as they are made.
 **In:** Interstellar outside true vacuum: its upgrades, Elements, researches, special researches, Auto Structures.
 
 **Same moments as the original:** a line appears when its icon would, including the Elements, of which only the next three are shown.
+What an Element does stays a secret until it was made once.
 The next kind of star is not named before it is there.
 
 **Not shown:** the automatization researches, as before.
