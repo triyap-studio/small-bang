@@ -1,7 +1,13 @@
-import type { Moment } from '../../../Source_TS/Bridge.ts';
+import { mount, unmount } from 'svelte';
+import { bridge, type Moment } from '../../../Source_TS/Bridge.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
+import { checkTab } from '../../../Source_TS/Check.ts';
+import { switchTab } from '../../../Source_TS/Update.ts';
 import type { Heard } from '../lib/sound.svelte.ts';
+import Upgrades from '../ui/Upgrades.svelte';
 import { draw } from './draw.ts';
+import { Shop } from './shop.svelte.ts';
+import { fitsBeside } from './upgrades.ts';
 import { charge, World, type Reading } from './world.ts';
 
 /** In ms, for one picture: above the first this device cannot follow, under the second it can again. */
@@ -10,6 +16,8 @@ const FAST = 18;
 const AVERAGE_OF = 60;
 const SHARPEST = 2;
 const NAMES = ['particle', 'atom', 'molecule'] as const;
+/** In ms, between two looks at what can be bought. */
+const LOOK = 100;
 const AROUND = 2 * Math.PI * 15;
 
 export interface Chamber {
@@ -24,7 +32,8 @@ export interface Chamber {
 }
 
 /** Microworld's own panel, and only there. */
-const isShown = (): boolean => player.stage.active === 1 && !player.inflation.vacuum && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
+const isMicroworld = (): boolean => player.stage.active === 1 && !player.inflation.vacuum;
+const isShown = (): boolean => isMicroworld() && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
 
 function read(): Reading {
@@ -82,6 +91,31 @@ export function openChamber(): Chamber | null {
   world.calm = still.matches;
   still.addEventListener('change', () => { world.calm = still.matches; });
 
+  // The upgrades, beside the chamber or under it. Without them the Upgrade tab keeps its button.
+  const shop = new Shop((affects) => world.boost(affects));
+  let list: ReturnType<typeof mount> | null = null;
+  let looked = -Infinity;
+  const withoutList = (error?: unknown): void => {
+    if (error) console.error(error);
+    root.classList.remove('microworld', 'beside', 'upgrades');
+    if (list) void unmount(list);
+    list = null;
+  };
+  const arrange = (): void => {
+    if (!list) return;
+    try {
+      root.classList.toggle('microworld', isMicroworld());
+      shop.shown = isShown() && checkTab('upgrade');
+      if (shop.shown) shop.update();
+      const beside = shop.shown && fitsBeside(innerWidth, parseFloat(getComputedStyle(root).fontSize));
+      root.classList.toggle('beside', beside);
+      root.classList.toggle('upgrades', shop.shown && !beside && shop.view === 'upgrades');
+    } catch (error) { withoutList(error); }
+  };
+  list = mount(Upgrades, { target: document.getElementById('stageSubtabStructures')!, props: { shop, failed: withoutList, changed: arrange } });
+  bridge.hides = (tab) => tab === 'upgrade' && root.classList.contains('microworld');
+  addEventListener('resize', arrange);
+
   const size = { width: 0, height: 0 };
   let frame = 0;
   let last: number | null = null;
@@ -108,6 +142,7 @@ export function openChamber(): Chamber | null {
     cancelAnimationFrame(frame);
     resized.disconnect();
     root.classList.remove('chamber', 'chamberDischarge');
+    withoutList();
     section.remove();
     gauge.remove();
   };
@@ -145,6 +180,7 @@ export function openChamber(): Chamber | null {
         draw(screen, trails, world, now, size, Math.min(0.05, seconds));
       }
       write(now);
+      if (time - looked >= LOOK) { looked = time; arrange(); }
     } catch (error) {
       console.error(error);
       return close();
@@ -158,6 +194,8 @@ export function openChamber(): Chamber | null {
       if (broken) return;
       const shown = isShown();
       root.classList.toggle('chamber', shown);
+      arrange();
+      if (bridge.hides(global.tabs.current)) return switchTab('stage');
       if (shown && !frame) frame = requestAnimationFrame(show);
     },
     told(moment) {

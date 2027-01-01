@@ -113,6 +113,6 @@ export function hint({ free, superposition }: Facts): string {
   return superposition ? 'Structures you make give Energy. Discharge lets you earn it again; upgrades stay.' : 'Structures you make give Energy. Spend it here.';
 }
 
-/** In widths of text, since the player can make it larger. */
-const WIDE = 58;
+/** In widths of text, since the player can make it larger: three structures in a row, and the list. */
+const WIDE = 68;
 export const fitsBeside = (width: number, rem: number): boolean => width / rem >= WIDE;

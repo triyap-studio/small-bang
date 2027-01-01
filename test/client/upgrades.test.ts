@@ -68,7 +68,7 @@ describe('the order', () => {
   });
 });
 
-test.each([[1280, 16, true], [928, 16, true], [927, 16, false], [1280, 32, false], [360, 16, false]])('%i px with text of %i: beside is %s', (width, rem, beside) => {
+test.each([[1280, 16, true], [1088, 16, true], [1087, 16, false], [1280, 32, false], [360, 16, false]])('%i px with text of %i: beside is %s', (width, rem, beside) => {
   expect(fitsBeside(width, rem)).toBe(beside);
 });
 
