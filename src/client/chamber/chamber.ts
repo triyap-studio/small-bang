@@ -7,6 +7,7 @@ import { switchTab } from '../../../Source_TS/Update.ts';
 import type { Heard } from '../lib/sound.svelte.ts';
 import Upgrades from '../ui/Upgrades.svelte';
 import { openBubbles } from './bubbles.ts';
+import { openDisc } from './disc.ts';
 import type { Scene } from './scene.ts';
 import { Shop } from './shop.svelte.ts';
 import { fitsBeside } from './upgrades.ts';
@@ -32,9 +33,10 @@ export interface Chamber {
 }
 
 /** The stages that have a scene, outside true vacuum. */
-const stageHere = (): 1 | 2 | null => {
+type Staged = 1 | 2 | 3;
+const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return !player.inflation.vacuum && (active === 1 || active === 2) ? active : null;
+  return !player.inflation.vacuum && (active === 1 || active === 2 || active === 3) ? active : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
@@ -43,9 +45,9 @@ const isStopped = (): boolean => global.paused || global.offline.active;
 export function openChamber(): Chamber | null {
   const canvas = document.createElement('canvas');
   // The screen, then what each scene keeps from one picture to the next.
-  const contexts = [canvas, document.createElement('canvas'), document.createElement('canvas')].map((each) => each.getContext('2d'));
-  const [screen, trails, backdrop] = contexts;
-  if (!screen || !trails || !backdrop) return null;
+  const contexts = [canvas, ...[1, 2, 3].map(() => document.createElement('canvas'))].map((each) => each.getContext('2d'));
+  const [screen, trails, valley, space] = contexts;
+  if (!screen || !trails || !valley || !space) return null;
 
   // All of it is said elsewhere on the page, for those who cannot see it.
   const section = document.createElement('section');
@@ -55,7 +57,7 @@ export function openChamber(): Chamber | null {
   document.getElementById('stageSubtabStructures')!.prepend(section);
 
   const root = document.documentElement;
-  const scenes: Record<1 | 2, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, backdrop, section) };
+  const scenes: Record<Staged, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, valley, section), 3: openDisc(screen, space, section) };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = (): void => { for (const scene of Object.values(scenes)) scene.calm = still.matches; };
   calm();
@@ -101,7 +103,7 @@ export function openChamber(): Chamber | null {
     if (!width || (width === size.width && height === size.height)) return;
     Object.assign(size, { width, height });
     const sharp = Math.min(devicePixelRatio || 1, SHARPEST);
-    for (const context of [screen, trails, backdrop]) {
+    for (const context of [screen, trails, valley, space]) {
       context.canvas.width = Math.round(width * sharp);
       context.canvas.height = Math.round(height * sharp);
       context.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -113,7 +115,7 @@ export function openChamber(): Chamber | null {
     broken = true;
     cancelAnimationFrame(frame);
     resized.disconnect();
-    root.classList.remove('chamber', 'valley', 'chamberDischarge');
+    root.classList.remove('chamber', 'valley', 'disc', 'chamberDischarge');
     withoutList();
     for (const each of Object.values(scenes)) each.remove();
     section.remove();
@@ -154,6 +156,7 @@ export function openChamber(): Chamber | null {
       const shown = isShown();
       root.classList.toggle('chamber', shown);
       root.classList.toggle('valley', shown && stageHere() === 2);
+      root.classList.toggle('disc', shown && stageHere() === 3);
       arrange();
       if (bridge.hides(global.tabs.current)) return switchTab('stage');
       if (shown && !frame) frame = requestAnimationFrame(show);

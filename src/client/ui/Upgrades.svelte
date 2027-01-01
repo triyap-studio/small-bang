@@ -8,6 +8,7 @@
   const IMPROVES: Record<Affects, string[]> = {
     particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
     drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], clouds: ['reset0Main'],
+    dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], rank: ['reset0Main'],
     all: ['building1', 'building2', 'building3', 'building4', 'building5'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
@@ -63,11 +64,13 @@
     const button = document.getElementById(id)!;
     return button.style.display === 'none' ? null : { text: button.textContent!, press: () => { button.click(); shop.update(); } };
   };
+  /** Whole above 1. In Accretion it starts far under that. */
+  const toGo = ({ missing }: Line): string => shop.price(missing > 1 ? Math.ceil(missing) : missing);
   const label = (line: Line): string => {
     const price = `${shop.price(line.cost)} ${shop.seen.currency}`;
     if (line.state === 'owned') return `${line.name}, owned`;
-    if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail}`;
-    return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${shop.price(Math.ceil(line.missing))} missing` : ''}`;
+    if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail ?? 'Not yet'}`;
+    return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${toGo(line)} missing` : ''}`;
   };
 </script>
 
@@ -98,6 +101,16 @@
       <path class="cold" d="M2 8c3-3 5 3 8 0s5 3 12 0M2 13c3-3 5 3 8 0s5 3 12 0M2 18c3-3 5 3 8 0s5 3 12 0" />
     {:else if affects === 'clouds'}
       <path class="bone" d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4.5 4.5 0 0 1 0 9z" />
+    {:else if affects === 'dust'}
+      <ellipse class="bone" cx="12" cy="12" rx="10" ry="4" stroke-dasharray="0.1 3.4" stroke-width="2.2" transform="rotate(-20 12 12)" /><circle class="full" cx="12" cy="12" r="2.5" />
+    {:else if affects === 'planetesimal'}
+      <path class="bone" d="m5 9 5-5 7 2 3 6-3 6-7 2-6-4zM10 9h.1M15 13h.1M9 14h.1" />
+    {:else if affects === 'protoplanet'}
+      <circle class="bone" cx="12" cy="12" r="7" /><path class="bone" d="M6 9c4 2 7-1 12 1M6 15c4-2 7 1 11 0" />
+    {:else if affects === 'satellite'}
+      <circle class="bone" cx="12" cy="12" r="4.5" /><ellipse class="cold" cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-25 12 12)" /><circle class="full" cx="21" cy="8" r="2" />
+    {:else if affects === 'rank'}
+      <path class="hot" d="m5 11 7-6 7 6M5 18l7-6 7 6" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}
@@ -126,7 +139,7 @@
         ✓ {line.max > 1 ? 'Max' : 'Owned'}
       {:else}
         {shop.price(line.cost)}
-        <small>{line.state === 'ready' ? (line.many ? 'Buy max' : 'Buy') : line.state === 'locked' ? 'Locked' : `${shop.price(Math.ceil(line.missing))} to go`}</small>
+        <small>{line.state === 'ready' ? (line.many ? 'Buy max' : 'Buy') : line.state === 'locked' ? 'Locked' : `${toGo(line)} to go`}</small>
         {#if line.state === 'short'}<i style:width="{line.filled * 100}%"></i>{/if}
       {/if}
     </button>
@@ -213,8 +226,8 @@
   .locked .detail { color: #98a2b0; }
   .owned .what .detail { color: #98a2b0; }
   .owned .what b { color: #98a2b0; font-weight: 400; }
-  .levels { display: flex; gap: 3px; margin-top: 4px; }
-  .levels i { width: 12px; height: 4px; border-radius: 2px; background: #334155; }
+  .levels { display: flex; gap: 3px; width: 100%; margin-top: 4px; }
+  .levels i { flex: 0 1 12px; height: 4px; border-radius: 2px; background: #334155; }
   .levels i.on { background: #ffb347; }
 
   .buy { position: relative; overflow: hidden; width: 100%; padding: 2px 4px; border: 1px solid #3a4a60; background: #182335; color: #98a2b0; font-size: 0.88rem; font-weight: 700; line-height: 1.15; white-space: normal; }

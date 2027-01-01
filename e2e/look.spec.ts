@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of the first two stages, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of the first three stages, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
@@ -19,7 +19,7 @@ async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
   const save = decode(readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
   // Something has to be for sale.
-  if (name !== 'vacuum') save.researches[name === 'stage1' ? 1 : 2][1] = 0;
+  if (name !== 'vacuum') save.researches[Number(name.at(-1))][1] = 0;
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);
@@ -29,6 +29,8 @@ async function look(page: Page, name: string): Promise<void> {
   if (name !== 'vacuum') {
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
+      // Not unlocked in this save.
+      if (button.closest('.buyBuilding[style*="none"]')) return false;
       button.scrollIntoView({ block: 'center' });
       const { left, top, width, height } = button.getBoundingClientRect();
       return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
