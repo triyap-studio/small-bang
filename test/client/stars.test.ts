@@ -4,7 +4,7 @@ import { motesMade, shown, spot, Stars, type Kind, type StarReading } from '../.
 const reading = (over: Partial<StarReading> = {}): StarReading => ({ made: [20, 6, 2, 1], remnants: [1, 1, 1], mass: 1, rate: 1e6, white: false, ...over });
 const NONE = reading({ made: [0, 0, 0, 0], remnants: [0, 0, 0], rate: 0 });
 const MAD = reading({ made: [Infinity, Infinity, Infinity, Infinity], remnants: [Infinity, Infinity, Infinity], mass: Infinity, rate: Infinity });
-const KINDS = [0, 1, 2, 3, 4, 5, 6] as Kind[];
+const KINDS = [0, 1, 2, 3, 4, 5, 6, 7] as Kind[];
 const SIZE = { width: 760, height: 430 };
 
 test('as many as made, then fewer and fewer, up to a limit', () => {
@@ -17,8 +17,8 @@ test('as many as made, then fewer and fewer, up to a limit', () => {
       before = now;
     }
   }
-  expect(KINDS.map((kind) => shown(Infinity, kind, false))).toEqual([44, 22, 6, 4, 6, 5, 3]);
-  expect(KINDS.map((kind) => shown(1e300, kind, true))).toEqual([26, 13, 4, 3, 4, 3, 2]);
+  expect(KINDS.map((kind) => shown(Infinity, kind, false))).toEqual([44, 22, 6, 4, 6, 5, 3, 3]);
+  expect(KINDS.map((kind) => shown(1e300, kind, true))).toEqual([26, 13, 4, 3, 4, 3, 2, 2]);
   expect([NaN, -1].map((made) => shown(made, 0, false))).toEqual([0, 0]);
 });
 
@@ -39,7 +39,7 @@ describe('the sky', () => {
 
   test('is there at once for who comes back', () => {
     stars.step(Infinity, reading(), SIZE);
-    expect(KINDS.map(count)).toEqual([shown(20, 0, false), shown(6, 1, false), 2, 1, 1, 1, 1]);
+    expect(KINDS.map(count)).toEqual([shown(20, 0, false), shown(6, 1, false), 2, 1, 1, 1, 1, 0]);
     expect(stars.stars.every(({ seen, hot }) => seen === 1 && hot === 0)).toBe(true);
   });
   test('a new star lights up', () => {
@@ -58,8 +58,16 @@ describe('the sky', () => {
     run(after, 0.8);
     expect(stars.rings.length).toBeGreaterThan(0);
     run(after, 2);
-    expect(KINDS.map(count)).toEqual([0, 0, 0, 0, shown(6, 4, false), 2, 1]);
+    expect(KINDS.map(count)).toEqual([0, 0, 0, 0, shown(6, 4, false), 2, 1, 0]);
     expect(stars.rings).toHaveLength(0);
+  });
+  test('Quasi-stars, in true vacuum, fall with the others', () => {
+    stars.step(Infinity, reading({ made: [20, 6, 2, 1, 2] }), SIZE);
+    expect(count(7)).toBe(2);
+    stars.step(0.05, reading({ made: [0, 0, 0, 0, 0], remnants: [6, 2, 1], mass: 2 }), SIZE);
+    expect(stars.stars.filter(({ kind }) => kind === 7).every(({ falls }) => falls > 0)).toBe(true);
+    run(reading({ made: [0, 0, 0, 0, 0], remnants: [6, 2, 1], mass: 2 }), 2);
+    expect(count(7)).toBe(0);
   });
   test('a second one in the same second only fades', () => {
     stars.step(Infinity, reading(), SIZE);

@@ -7,7 +7,7 @@ import { copy, Counted, element, luck, type Scene } from './scene.ts';
 import { Stars, type StarReading } from './stars.ts';
 
 const STAGE = 4;
-const NAMES = ['ember', 'star', 'giant', 'giant'] as const;
+const NAMES = ['ember', 'star', 'giant', 'giant', 'giant'] as const;
 /** From how many times stronger it is worth the researches it takes back. As much as autos wait for, at first. */
 const WORTH = 2;
 
@@ -19,7 +19,7 @@ export function rate(): Overlimit {
 function read(): StarReading {
   const structures = player.buildings[STAGE];
   return {
-    made: ([1, 2, 3, 4] as const).map((i) => structures[i].true),
+    made: (player.inflation.vacuum ? [1, 2, 3, 4, 5] as const : [1, 2, 3, 4] as const).map((i) => structures[i].true),
     remnants: [...player.collapse.stars],
     mass: player.collapse.mass,
     rate: rate().toNumber(),
@@ -42,7 +42,7 @@ function gain(): number {
   if (player.strangeness[STAGE][4]! < 2) {
     gained *= star[1](true) / star[1]() * (star[2](true) / star[2]());
     const [, brown, main, ...large] = global.buildingsInfo.producing[STAGE]!;
-    const rest = new Overlimit(brown!).allPlus(...large.slice(0, 2).map((one) => new Overlimit(one!)));
+    const rest = new Overlimit(brown!).allPlus(...large.slice(0, 3).map((one) => new Overlimit(one!)));
     const all = new Overlimit(rest).plus(main!);
     if (all.moreThan(0)) gained *= new Overlimit(main!).multiply(star[0](true) / star[0]()).plus(rest).divide(all).toNumber();
   }

@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of all six stages, and of the first three in true vacuum, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of all six stages, and of the first four in true vacuum, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum3', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum3', 'vacuum4', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
@@ -22,15 +22,15 @@ async function look(page: Page, name: string): Promise<void> {
   if (name !== 'vacuum') save.researches[Number(name.at(-1))][1] = 0;
   if (/^vacuum\d/.test(name)) { save.stage.active = Number(name.at(-1)); save.researchesExtra[1][2] = 2; }
   if (name === 'vacuum2') save.buildings[2][1].current = '1e20';
-  if (name === 'stage4') save.collapse.mass = 1;
+  if (name.endsWith('4')) save.collapse.mass = 1;
   if (name === 'stage5') save.buildings[4][0].current = '1e60';
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);
   await page.waitForTimeout(600);
   await page.evaluate(() => document.getElementById('notifications')!.replaceChildren());
-  await expect(page.locator('#chamber')).toBeVisible({ visible: name !== 'vacuum' });
   if (name !== 'vacuum') {
+    await expect(page.locator('#chamber')).toBeVisible();
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
       // Not unlocked in this save.

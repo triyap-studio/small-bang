@@ -1,13 +1,13 @@
 import { checkUpgrade } from '../../../Source_TS/Check.ts';
 import Overlimit from '../../../Source_TS/Limit.ts';
-import { global, player } from '../../../Source_TS/Player.ts';
+import { effectsCache, global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects, logAny } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { darkHint, darkLines, darkTitles } from './darkUpgrades.ts';
 import { byThemselves } from './disc.ts';
 import { dustHint, dustLines, dustTitles, type DustInVacuum } from './dustUpgrades.ts';
 import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
-import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
+import { isSecret, starHint, starLines, starTitles, type StarsInVacuum } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Pair, type Titles } from './upgrades.ts';
 import { vacuumHint, vacuumLines, vacuumTitles } from './vacuumUpgrades.ts';
 import { waterHint, waterLines, waterTitles, type InVacuum } from './waterUpgrades.ts';
@@ -250,16 +250,39 @@ function readAccretion(): Seen {
 
 /** What a number holds. Beyond it, late in the game, what is for sale stays in the original's own tab only. */
 const isHeld = ({ cost }: Item): boolean => Number.isFinite(cost);
+/** The heaviest Element ever made, since the vacuum is what it is. */
+const heaviest = (): number => player.progress.element[player.inflation.vacuum ? 0 : 1]!;
+/** What Interstellar has only in true vacuum. */
+function readVacuumStars(): StarsInVacuum {
+  const [, neutron, hole] = player.collapse.stars;
+  const galaxy = player.researchesExtra[5]![0]! >= 1;
+  const milestone = player.strangeness[4]![9]!;
+  const late = player.strangeness[5]![10]! >= 4 && player.tree[1]![7]! >= 3;
+  return {
+    capture: late,
+    inner: (galaxy || hole > 0) && milestone >= 3,
+    quark: (galaxy || neutron > 0) && milestone >= 2,
+    white: (galaxy || hole > 0) && late,
+    automatic: isAutomatic(),
+    intergalactic: player.strangeness[5]![3]! >= 1,
+    quasi: player.tree[1]![9]! >= 1 || player.challenges.active !== 0,
+    bought: player.researchesAuto[0]!,
+    spared: player.tree[1]![5]! >= 4,
+    ranked: player.challenges.active === 0,
+    holes: format(effectsCache.star[2], { padding: true }),
+  };
+}
 function readInterstellar(): Seen {
   const { mass, stars } = player.collapse;
   const { unlockB, unlockU, unlockR } = global.collapseInfo;
   const { elementsInfo } = global;
   const stardust = player.buildings[4][0].current;
   const dust = stardust.toNumber();
+  const { vacuum } = player.inflation;
   const galaxy = player.researchesExtra[5]![0]! >= 1;
   const nova = player.researchesExtra[4]![0]!;
   const upgrades = player.upgrades[4]!;
-  const all = items(4);
+  const all = vacuum ? [...items(4), upgradeAutomatization(4)] : items(4);
   // The original changes this name only when its own description is open.
   all.find(({ kind }) => kind === 'researchesExtra')!.name = ['Nova', 'Supernova', 'Hypernova'][Math.min(nova, 2)]!;
   // In the order the game checks them: the Solar mass first.
@@ -272,6 +295,7 @@ function readInterstellar(): Seen {
   needs.upgrades2 ??= first(1);
   needs.upgrades3 ??= upgrades[2] === 1 ? 'Needs a Neutron star' : first(2);
   needs.upgrades4 ??= first(3);
+  needs.upgrades5 ??= first(4);
   for (let index = 1; index < elementsInfo.name.length; index++) {
     const level = player.elements[index]!;
     all.push({
@@ -289,8 +313,9 @@ function readInterstellar(): Seen {
     remnants: stars.map((count) => galaxy || count > 0) as [boolean, boolean, boolean],
     opened: player.strangeness[4]![2]!,
     nucleosynthesis: player.strangeness[4]![9]! >= 1,
-    heaviest: player.progress.element[1]!,
+    heaviest: heaviest(),
     needs,
+    vacuum: vacuum ? readVacuumStars() : null,
     items: all.filter(isHeld),
     numbers: {
       planets: grown(4, 'researches', 0, (level) => planets * calculateEffects.S4Research0_base() ** (level - player.researches[4]![0]!)),
@@ -451,7 +476,7 @@ export class Shop {
     const { kind, index } = line;
     // Read again each time the game is.
     const { stage } = this.seen;
-    if (isSecret(line, player.progress.element[1]!)) return 'Effect is not yet known.';
+    if (isSecret(line, heaviest())) return 'Effect is not yet known.';
     if (kind === 'researchesAuto') return global.researchesAutoInfo.effectText[index]!();
     if (kind === 'elements') return global.elementsInfo.effectText[index]!();
     return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][stage]!.effectText[index]!();
