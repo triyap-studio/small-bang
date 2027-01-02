@@ -13,11 +13,10 @@ export function keepBarTidy(): void {
   const narrow = matchMedia(NARROW);
   const resources = document.getElementById('globalStats')!;
   const place = document.createComment('globalStats');
-  const moves = !globalSave.toggles[RESOURCES_IN_FOOTER] && globalSave.resourcesXY.every((at) => at === '');
+  const floats = (): boolean => !globalSave.toggles[RESOURCES_IN_FOOTER] && globalSave.resourcesXY.every((at) => at === '');
   const arrange = (): void => {
     document.documentElement.classList.toggle('phone', narrow.matches);
-    if (!moves) return;
-    if (narrow.matches && !place.isConnected) {
+    if (narrow.matches && !place.isConnected && floats()) {
       resources.replaceWith(place);
       document.getElementById('footerStats')!.before(resources);
       resources.classList.add('docked');
