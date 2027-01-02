@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { cloudsShown, ground, HOLLOWS, level, rainfall, surface, Water, type WaterReading } from '../../src/client/chamber/water.ts';
+import { cloudsShown, ground, HOLLOWS, horizon, level, rainfall, surface, Water, type WaterReading } from '../../src/client/chamber/water.ts';
 
 const reading = (over: Partial<WaterReading> = {}): WaterReading => ({ made: [274, 118, 44, 0, 0], drops: 6e11, clouds: 0, rain: 0, stream: false, river: false, ...over });
 const EMPTY = reading({ made: [0, 0, 0, 0, 0], drops: 0 });
@@ -116,5 +116,40 @@ describe('the valley', () => {
     water.step(30, EMPTY, SIZE);
     expect(moving()).toBe(0);
     expect(water.levels).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('in true vacuum', () => {
+  const vacuum = (made: number[], over: Partial<WaterReading> = {}): WaterReading => reading({ vacuum: true, made, ...over });
+  test('Oceans raise the sea on the horizon, up to a limit', () => {
+    expect(horizon([1, 1, 1, 1, 1])).toBe(0);
+    expect(horizon([1, 1, 1, 1, 1, 0])).toBe(0);
+    expect(horizon([1, 1, 1, 1, 1, 1])).toBeGreaterThan(0.3);
+    expect(horizon([1, 1, 1, 1, 1, Infinity])).toBe(1);
+  });
+  test('Drops make no Moles there', () => {
+    const left = (now: WaterReading): number => {
+      const water = new Water(() => 0.05);
+      let most = 0;
+      for (let i = 0; i < 600; i++) { water.step(1 / 60, now, SIZE); most = Math.max(most, water.moles.length); }
+      return most;
+    };
+    expect(left(reading())).toBeGreaterThan(0);
+    expect(left(vacuum([274, 118, 44, 0, 0, 0]))).toBe(0);
+  });
+  test('another reset while Clouds come by themselves is not a Vaporization', () => {
+    const water = new Water(() => 0.4);
+    for (let i = 0; i < 60; i++) water.step(1 / 60, vacuum([274, 118, 44, 9, 2, 1], { clouds: 1000 }), SIZE);
+    water.step(1 / 60, vacuum([10, 2, 0, 0, 0, 0], { clouds: 1001 }), SIZE);
+    expect(water.vapour).toHaveLength(0);
+    water.step(1 / 60, vacuum([0, 0, 0, 0, 0, 0], { clouds: 3000 }), SIZE);
+    expect(water.vapour.length).toBeGreaterThan(0);
+  });
+  test('Oceans made without pause light the horizon once a second at most', () => {
+    const water = new Water(() => 0.4);
+    const lit = new Set<number>();
+    for (let i = 0; i < 180; i++) { water.step(1 / 60, vacuum([1, 1, 1, 1, 1, 1 + Math.floor(i / 20)]), SIZE); lit.add(water.rolled); }
+    expect(lit.size - 1).toBeLessThanOrEqual(3);
+    expect(lit.size).toBeGreaterThan(2);
   });
 });

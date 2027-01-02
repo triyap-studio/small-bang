@@ -35,11 +35,12 @@ export interface Chamber {
   charge(): number | null;
 }
 
-/** The stages that have a scene. In true vacuum only the first and the last so far. */
+/** The stages that have a scene, then those that have one in true vacuum so far. */
 type Staged = 1 | 2 | 3 | 4 | 5 | 6;
+const IN_VACUUM: readonly number[] = [1, 2, 6];
 const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return active === 1 || active === 6 || (!player.inflation.vacuum && active >= 1) ? active as Staged : null;
+  return (player.inflation.vacuum ? IN_VACUUM.includes(active) : active >= 1) ? active as Staged : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
@@ -118,7 +119,7 @@ export function openChamber(): Chamber | null {
     broken = true;
     cancelAnimationFrame(frame);
     resized.disconnect();
-    root.classList.remove('chamber', 'valley', 'disc', 'stars', 'deep', 'abyss', 'chamberDischarge');
+    root.classList.remove('chamber', 'vacuum', 'valley', 'disc', 'stars', 'deep', 'abyss', 'chamberDischarge');
     withoutList();
     for (const each of Object.values(scenes)) each.remove();
     section.remove();
@@ -158,6 +159,7 @@ export function openChamber(): Chamber | null {
       if (broken) return;
       const shown = isShown();
       root.classList.toggle('chamber', shown);
+      root.classList.toggle('vacuum', shown && player.inflation.vacuum);
       root.classList.toggle('valley', shown && stageHere() === 2);
       root.classList.toggle('disc', shown && stageHere() === 3);
       root.classList.toggle('stars', shown && stageHere() === 4);

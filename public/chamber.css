@@ -84,10 +84,13 @@ html.chamber .buyBuilding .specialToggle { grid-area: toggle; margin: 0; width: 
 /* Submerged: what makes things first, then what multiplies Puddles, which says so. */
 html.valley :is(#building1, #building2) { flex-basis: 40%; }
 html.valley :is(#building3, #building4, #building5) { flex-basis: 30%; }
-html.valley :is(#building3, #building4, #building5) .hasTitle { font-size: 0; }
-html.valley :is(#building3, #building4, #building5) .hasTitle > span:first-child { display: none; }
-html.valley :is(#building3, #building4, #building5) .hasTitle > span { font-size: 0.86rem; }
-html.valley :is(#building3, #building4, #building5) .hasTitle > span::before { content: "Puddles ×"; color: #98a2b0; }
+html.valley #buildings:has(#building6:not([style*="none"])) :is(#building3, #building4, #building5, #building6) { flex-basis: 40%; }
+html.valley :is(#building3, #building4, #building5, #building6) .hasTitle, html.vacuum.valley #building1 .hasTitle { font-size: 0; }
+html.valley :is(#building3, #building4, #building5, #building6) .hasTitle > span:first-child, html.vacuum.valley #building1 .hasTitle > span:first-child { display: none; }
+html.valley :is(#building3, #building4, #building5, #building6) .hasTitle > span, html.vacuum.valley #building1 .hasTitle > span { font-size: 0.86rem; }
+html.valley :is(#building3, #building4, #building5, #building6) .hasTitle > span::before { content: "Puddles ×"; color: #98a2b0; }
+/* In true vacuum Drops make nothing: they speed up what makes Moles. */
+html.vacuum.valley #building1 .hasTitle > span::before { content: "Tritium ×"; color: #98a2b0; }
 /* Accretion: what makes things, then what boosts Protoplanets, which says so. */
 html.disc #buildings > .buyBuilding { flex-basis: 40%; }
 html.disc #building4 .hasTitle { font-size: 0; }
