@@ -9,6 +9,8 @@ export interface InVacuum {
   accretion: boolean;
   jeans: boolean;
   automatic: boolean;
+  /** Only Vaporization resets this stage: the game no longer lets the later ones do it. */
+  spared: boolean;
   /** Levels of the two researches that lend Surface tension and stress. */
   levels: [number, number];
   /** Already written the way the game writes them. */
@@ -105,6 +107,9 @@ export function waterLines({ drops, max, vaporization, seen, tsunami, vacuum, it
 export const waterTitles = ({ vaporization, vacuum }: WaterFacts): Titles =>
   ({ ...TITLES, ...(vaporization && { upgrades: 'Upgrades, lost at each Vaporization' }), ...(vacuum && { researchesAuto: 'For all Stages' }) });
 export function waterHint({ vaporization, vacuum }: WaterFacts): string {
-  if (vacuum) return `Upgrades cost Drops.${vaporization ? ' Vaporization takes them back.' : ''} A Rank can take them and researches${vacuum.accretion ? ', Collapse or a Galaxy what boosts Stars too' : ''}.`;
+  if (vacuum) {
+    const later = vacuum.spared ? ' Later Stages take nothing here.' : ` A Rank can take them and researches${vacuum.accretion ? ', Collapse or a Galaxy what boosts other Stages too' : ''}.`;
+    return `Upgrades cost Drops.${vaporization ? ' Vaporization takes them back.' : ''}${later}`;
+  }
   return vaporization ? 'Upgrades cost Drops. Vaporization takes them back; researches stay.' : 'Upgrades cost Drops, like your Puddles do.';
 }

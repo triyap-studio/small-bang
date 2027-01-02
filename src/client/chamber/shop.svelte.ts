@@ -145,6 +145,7 @@ function readOceans(): InVacuum {
     accretion: player.accretion.rank >= 6,
     jeans: player.accretion.rank >= 7 && late >= 2,
     automatic: isAutomatic(),
+    spared: player.tree[1]![5]! >= 4,
     levels: [accretion!, jeans!],
     oceans: format(player.buildings[2][6].true),
     moreSeas: format(player.buildings[2][5].current),

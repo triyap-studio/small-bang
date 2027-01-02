@@ -48,6 +48,7 @@ const APART = 1;
 const AWAY = 1;
 /** Late in the game Clouds come by themselves: less than this at once is not a Vaporization. */
 const MUCH = 1.05;
+const OCEANS = 5;
 
 const bumps = (x: number): number => Math.sin(x * 9.1) * 0.5 + Math.sin(x * 23.7 + 1) * 0.3 + Math.sin(x * 51 + 2) * 0.2;
 const slope = (x: number): number => 0.6 + 0.13 * x ** 1.3 + bumps(x) * 0.008;
@@ -171,14 +172,13 @@ export class Water {
 
   #made(which: number, size: Size): void {
     if (which === 0) { for (let i = 0; i < 4; i++) this.#fall(size, null, true); return; }
-    if (which === 5) this.rolled = this.time;
     this.#swell(which);
     for (const hollow of HOLLOWS) if (hollow.made === which) for (let i = 0; i < 3; i++) this.#fall(size, hollow, true);
   }
 
   #boost(affects: Affects, size: Size): void {
     if (affects === 'drop' || affects === 'all') for (let i = 0; i < 4; i++) this.#fall(size, null, true);
-    if (affects === 'ocean' || affects === 'all') this.rolled = this.time;
+    if (affects === 'ocean' || affects === 'all') this.#swell(OCEANS);
     if (affects === 'clouds') this.puffed = this.time;
     const which = (['puddle', 'pond', 'lake', 'sea'] as Affects[]).indexOf(affects) + 1;
     if (which) this.#swell(which);
@@ -186,6 +186,7 @@ export class Water {
   }
 
   #swell(which: number): void {
+    if (which === OCEANS && this.time - this.rolled >= SWELL_LASTS) this.rolled = this.time;
     HOLLOWS.forEach(({ made }, i) => { if (made === which && this.time - (this.swelled.get(i) ?? -Infinity) >= SWELL_LASTS) this.swelled.set(i, this.time); });
   }
 

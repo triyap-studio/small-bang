@@ -128,9 +128,14 @@ describe('in true vacuum', () => {
     expect(horizon([1, 1, 1, 1, 1, Infinity])).toBe(1);
   });
   test('Drops make no Moles there', () => {
-    const water = new Water(() => 0.4);
-    for (let i = 0; i < 600; i++) { water.step(1 / 60, vacuum([274, 118, 44, 0, 0, 0]), SIZE); expect(water.moles).toHaveLength(0); }
-    expect(water.ripples.length).toBeGreaterThan(0);
+    const left = (now: WaterReading): number => {
+      const water = new Water(() => 0.05);
+      let most = 0;
+      for (let i = 0; i < 600; i++) { water.step(1 / 60, now, SIZE); most = Math.max(most, water.moles.length); }
+      return most;
+    };
+    expect(left(reading())).toBeGreaterThan(0);
+    expect(left(vacuum([274, 118, 44, 0, 0, 0]))).toBe(0);
   });
   test('another reset while Clouds come by themselves is not a Vaporization', () => {
     const water = new Water(() => 0.4);
@@ -139,5 +144,12 @@ describe('in true vacuum', () => {
     expect(water.vapour).toHaveLength(0);
     water.step(1 / 60, vacuum([0, 0, 0, 0, 0, 0], { clouds: 3000 }), SIZE);
     expect(water.vapour.length).toBeGreaterThan(0);
+  });
+  test('Oceans made without pause light the horizon once a second at most', () => {
+    const water = new Water(() => 0.4);
+    const lit = new Set<number>();
+    for (let i = 0; i < 180; i++) { water.step(1 / 60, vacuum([1, 1, 1, 1, 1, 1 + Math.floor(i / 20)]), SIZE); lit.add(water.rolled); }
+    expect(lit.size - 1).toBeLessThanOrEqual(3);
+    expect(lit.size).toBeGreaterThan(2);
   });
 });

@@ -13,7 +13,7 @@
     mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
     nebula: ['building1'], cluster: ['building2'], galaxy: ['building3'], merge: ['reset0Main'],
     universe: ['verse0'], planet: ['building1'], nucleation: ['reset0Main'],
-    all: ['building1', 'building2', 'building3', 'building4', 'building5'],
+    all: ['building1', 'building2', 'building3', 'building4', 'building5', 'building6'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
   /** In ms, as the original does it. */
@@ -101,7 +101,7 @@
       <path class="bone" d="M2 9h3c1 7 13 7 14 0h3" /><path class="cold water" d="M5.5 11h13c-2 4-11 4-13 0z" />
     {:else if affects === 'lake'}
       <path class="bone" d="M1 7h3c1 13 15 13 16 0h3" /><path class="cold water" d="M4.5 10h15c-2 9-13 9-15 0z" />
-    {:else if affects === 'sea'}
+    {:else if affects === 'sea' || affects === 'ocean'}
       <path class="cold" d="M2 8c3-3 5 3 8 0s5 3 12 0M2 13c3-3 5 3 8 0s5 3 12 0M2 18c3-3 5 3 8 0s5 3 12 0" />
     {:else if affects === 'clouds'}
       <path class="bone" d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4.5 4.5 0 0 1 0 9z" />

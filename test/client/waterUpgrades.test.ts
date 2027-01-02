@@ -102,7 +102,7 @@ test('the title changes, the group stays the same one: its lines are not made ag
 
 describe('in true vacuum', () => {
   const vacuum: InVacuum = {
-    tide: false, megatsunami: false, accretion: false, jeans: false, automatic: false, levels: [0, 0], oceans: '2', moreSeas: '7', clouds: null, stars: ['1', '5'], nebulas: ['1', '5'],
+    tide: false, megatsunami: false, accretion: false, jeans: false, automatic: false, spared: false, levels: [0, 0], oceans: '2', moreSeas: '7', clouds: null, stars: ['1', '5'], nebulas: ['1', '5'],
   };
   const all: InVacuum = { ...vacuum, tide: true, megatsunami: true, accretion: true, jeans: true, automatic: true, clouds: ['1', '2.5'] };
   const extra: Item[] = [
@@ -130,6 +130,7 @@ describe('in true vacuum', () => {
   });
   test('the hint tells what other Stages take', () => {
     expect(waterHint(facts({ ...LATE, vacuum: all }))).toContain('Collapse');
+    expect(waterHint(facts({ ...LATE, vacuum: { ...all, spared: true } }))).not.toMatch(/Rank|Collapse/);
     expect(waterHint(facts({ vacuum }))).not.toContain('Vaporization');
   });
 });
