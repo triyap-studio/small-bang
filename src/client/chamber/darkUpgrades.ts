@@ -75,11 +75,11 @@ export function darkLines({ matter, energy, max, darkness, nucleation, resets, v
 }
 
 export function darkTitles({ nucleation }: DarkFacts): Titles {
-  return { ...TITLES, researchesExtra: 'Special researches, paid in Dark energy', ...(nucleation && { researches: 'Researches, lost at each Nucleation' }) };
+  return { ...TITLES, researchesExtra: 'Special researches, paid in Dark energy', ...(nucleation && { researches: 'Researches, lost at Nucleation unless kept' }) };
 }
-export function darkHint({ darkness, nucleation }: DarkFacts): string {
+export function darkHint({ darkness, nucleation, vacuum }: DarkFacts): string {
   if (!darkness) return 'The other upgrades of this stage come with Strangeness.';
-  return nucleation
-    ? 'Upgrades cost Dark matter, from your Universes. Dark planets give Dark energy. A new Universe takes all of it back.'
-    : 'Upgrades cost Dark matter, from your Universes. A new Universe takes them back.';
+  // In true vacuum the reset of any stage empties them all.
+  const loss = `${vacuum ? 'Any Stage reset or new Universe' : 'A Stage reset from Abyss or a new Universe'} takes all of it back.`;
+  return `Dark matter comes from your Universes${nucleation ? ', Dark energy from Dark planets' : ''}. ${loss}`;
 }

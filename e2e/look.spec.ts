@@ -55,7 +55,8 @@ async function look(page: Page, name: string): Promise<void> {
 async function upgrades(page: Page, name: string): Promise<void> {
   // That save is in true vacuum, where the other stages need the tab.
   await expect(page.locator('#upgradeTabBtn')).toBeVisible({ visible: name === 'stage6' });
-  await press(page, '#stageTabBtn');
+  // Pressing a tab twice turns to its next page, when it has one.
+  await press(page, '#stageTabBtn', '#stageSubtabBtnStructures');
   await page.getByRole('button', { name: 'Upgrades' }).first().click();
   const list = page.locator('#chamberUpgrades');
   await expect(list).toBeVisible();

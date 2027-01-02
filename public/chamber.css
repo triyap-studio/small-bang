@@ -124,7 +124,7 @@ html.chamber #buildingToggles { flex: 1 0 100%; margin-top: 10px; }
 html.chamber #stageInfo { grid-area: 7 / 1 / auto / -1; margin-top: 1.1rem; }
 html.chamber #timeInfo { grid-area: 8 / 1 / auto / -1; margin-top: 1.1rem; }
 html.chamber #resets > :is(#reset1Main, #reset2Main) { grid-area: 5 / 1 / auto / -1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
-html.chamber #resets > #reset2Main { grid-row: 6; }
+html.chamber #resets > #reset1Main { grid-row: 6; }
 
 /* The upgrades: beside the chamber and its structures, or in their place under a switch. Their own tab has no button then. */
 html.together #upgradeTabBtn { display: none !important; }

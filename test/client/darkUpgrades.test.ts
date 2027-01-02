@@ -73,8 +73,13 @@ test('what pays and what takes them back is said', () => {
   const titles = (over: Over): string[] => arrange(darkLines(facts(over)), new Set(), darkTitles(facts(over))).map(({ title }) => title);
   expect(titles({})).toEqual(['Resets']);
   expect(titles({ darkness: true })).toEqual(['Researches', 'Resets', 'Automation']);
-  expect(titles(LATE)).toEqual(['Upgrades', 'Special researches, paid in Dark energy', 'Researches, lost at each Nucleation', 'Resets', 'Automation']);
+  expect(titles(LATE)).toEqual(['Upgrades', 'Special researches, paid in Dark energy', 'Researches, lost at Nucleation unless kept', 'Resets', 'Automation']);
   expect(darkHint(facts())).toContain('Strangeness');
   expect(darkHint(facts({ darkness: true }))).not.toContain('Dark energy');
   expect(darkHint(facts(LATE))).toContain('Dark energy');
+  // In true vacuum each Stage reset empties all stages; outside it, only its own.
+  for (const nucleation of [true, false]) {
+    expect(darkHint(facts({ darkness: true, nucleation }))).toContain('Any Stage reset or new Universe');
+    expect(darkHint(facts({ darkness: true, nucleation, vacuum: false }))).toContain('A Stage reset from Abyss or a new Universe');
+  }
 });
