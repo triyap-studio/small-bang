@@ -21,7 +21,7 @@ test('as many as made, then fewer and fewer, up to a limit', () => {
   expect([0, 1, 2, 3].map((made) => shown(made, 1))).toEqual([0, 1, 2, 3]);
   let before = 3;
   for (let made = 4; made < 1000; made++) { expect(shown(made, 1)).toBeGreaterThanOrEqual(before); before = shown(made, 1); }
-  expect([1, 2, 3].map((kind) => shown(Infinity, kind as 1 | 2 | 3))).toEqual([22, 5, 8]);
+  expect(([1, 2, 3, 4] as const).map((kind) => shown(Infinity, kind))).toEqual([22, 5, 8, 8]);
   expect(grainsShown(reading({ rank: 0 }), false)).toBe(0);
   expect(grainsShown(FRESH, false)).toBeGreaterThan(0);
   expect(grainsShown(MAD, false)).toBe(260);

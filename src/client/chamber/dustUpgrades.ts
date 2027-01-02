@@ -10,6 +10,8 @@ export interface DustInVacuum {
   automatic: boolean;
   /** Collapse is there, and takes what a Rank leaves. */
   collapse: boolean;
+  /** In the Void, Vaporization starts this stage over too. */
+  vaporized: boolean;
   /** The first level of Ablative armor is owned. */
   unlimited: boolean;
   /** Already written the way the game writes them. */
@@ -60,10 +62,12 @@ export interface DustFacts {
 }
 
 const each = ([now, then]: Pair): string => `×${now}${then === null ? '' : ` → ×${then}`} each`;
+/** In true vacuum they are there before they can be bought. */
+const FIRST = { needs: 'Take a Rank first' };
 /** In the order one can afford them. */
 const WORDS: Record<string, Words<DustFacts['numbers']>> = {
-  upgrades0: says('dust', 'Each Cosmic dust you make boosts them all', ({ dust: [now] }) => `×${now} for each one`),
-  upgrades1: says('dust', 'Cosmic dust boosts itself', ({ gas: [now] }) => `×${now} stronger`),
+  upgrades0: says('dust', 'Each Cosmic dust you make boosts them all', ({ dust: [now] }) => `×${now} for each one`, FIRST),
+  upgrades1: says('dust', 'Cosmic dust boosts itself', ({ gas: [now] }) => `×${now} stronger`, FIRST),
   upgrades2: says('planetesimal', 'Unlocks Planetesimals', () => 'Cosmic dust 2× stronger'),
   upgrades3: says('planetesimal', 'Each Planetesimal you make boosts them all', ({ planetesimal: [now] }) => `×${now} for each one`, { needs: 'Needs a higher Rank' }),
   upgrades10: says('dust', ({ pebbles: [now] }) => `Cosmic dust is ${now}× stronger`),
@@ -80,7 +84,7 @@ const WORDS: Record<string, Words<DustFacts['numbers']>> = {
   researchesExtra3: says('dust', 'Cosmic dust boosts itself more', ({ gas }) => grows('Dust', gas), { after: 'upgrades1' }),
   researchesExtra2: says('protoplanet', 'Protoplanets are 2× stronger'),
   researches0: says('dust', 'Cosmic dust is 3× stronger'),
-  researches1: says('dust', 'Each Cosmic dust boosts the others more', ({ dust }) => each(dust), { after: 'upgrades0' }),
+  researches1: says('dust', 'Each Cosmic dust boosts the others more', ({ dust }) => each(dust), { ...FIRST, after: 'upgrades0' }),
   researches2: says('planetesimal', 'Planetesimals make 3× more dust'),
   researches3: says('dust', 'Cosmic dust is 2× stronger'),
   researches4: says('planetesimal', 'Each Planetesimal boosts the others more', ({ planetesimal }) => each(planetesimal), { after: 'upgrades3' }),
@@ -115,7 +119,7 @@ export function dustLines({ mass, max, rank, planetesimal, field, equilibrium, v
   return write(items, vacuum ? { ...WORDS, ...vacuumWords(vacuum) } : WORDS, numbers, { has: mass, free: false, max, multiplies: true }, (id) => {
     if (id in only) return only[id]!;
     if (id === 'ASR0') return true;
-    if (rank < (RANKS[id] ?? 1)) return false;
+    if (rank < (RANKS[id] ?? (vacuum ? 0 : 1))) return false;
     if (WITH_PLANETESIMALS.includes(id)) return planetesimal;
     if (WITH_FIELD.includes(id)) return field || rank >= 4;
     return equilibrium || id !== 'upgrades7';
@@ -131,7 +135,8 @@ export function dustHint({ rank, loses, vacuum }: DustFacts): string {
   if (rank === 0) return 'Take your first Rank: it is free, and your upgrades start there.';
   if (vacuum) {
     const taken = loses ? ' A new Rank takes them back, and researches too, except its own.' : '';
-    return `Upgrades cost Mass, which Preons make.${taken}${vacuum.collapse ? ' Collapse or a Galaxy takes all of it, but not your Rank.' : ''}`;
+    const voided = vacuum.vaporized ? ' In the Void, Vaporization takes the upgrades too.' : '';
+    return `Upgrades cost Mass, which Preons make.${taken}${voided}${vacuum.collapse ? ' Collapse or a Galaxy takes all of it, but not your Rank.' : ''}`;
   }
   return loses ? 'Upgrades cost Mass. A new Rank takes them back, and researches too, except its own.' : 'Upgrades cost Mass, like your structures do.';
 }
