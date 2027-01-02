@@ -1,6 +1,38 @@
-/* Narrow screens: one solid bar at the bottom, nothing floats over the page. What is hidden or shown stays the game's choice. */
+/* At the bottom, keep the stage buttons and resource box inside the measured footer. */
+html.bottom-bar #footer { border-top: 1px solid #263244; background: var(--footer-color); pointer-events: auto; }
+html.bottom-bar #globalStats.docked { position: static; pointer-events: none; }
+html.bottom-bar:not(.phone) #footer > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.bottom-bar:not(.phone) #stageSelect {
+  position: static;
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 0.4em 0.6em;
+  flex-wrap: wrap;
+}
+html.bottom-bar:not(.phone) :is(#subtabs, #shortcuts) {
+  max-width: none;
+  flex-wrap: wrap;
+}
+html.bottom-bar:not(.phone) #subtabs { grid-column: 1; }
+html.bottom-bar:not(.phone) #shortcuts { grid-column: 2; }
+html.bottom-bar:not(.phone) #footerMain > .statsDiv {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+html.bottom-bar:not(.phone) #globalStats.docked {
+  flex-direction: row;
+  box-sizing: border-box;
+  padding: 0 0.6em;
+  border: 0;
+  background: none;
+}
+html.bottom-bar:not(.phone) #globalStats.docked p { width: auto; }
 
-html.phone #footer { border-top: 1px solid #263244; background: var(--footer-color); pointer-events: auto; }
+/* Narrow screens: keep the same bar compact and shortcuts easy to tap. */
 html.phone #footer button { box-sizing: border-box; min-width: 0; height: auto; min-height: 32px; margin: 0; padding: 1px 5px; border-radius: 8px; font-size: min(0.82rem, 16px); white-space: nowrap; }
 
 /* Stages, then pages of the tab: on one line when they fit. */
@@ -21,6 +53,5 @@ html.phone #footerMain > article { display: contents; }
 /* Resources: text only, in their own colours, all on the same lines. */
 html.phone #footerMain .statsDiv img { display: none; }
 html.phone #footerMain .statsDiv p { display: block; height: auto; margin: 0; padding: 0; border: 0; background: none; font-size: min(0.82rem, 16px); }
-html.phone #globalStats.docked { pointer-events: none; }
 /* With large text the "Make all" row is wider than the screen: it wraps instead. */
 html.phone #buildingToggles, html.phone #toggleAll { flex-wrap: wrap; max-width: 100%; min-width: 0; }
