@@ -7,6 +7,7 @@
         <link rel="stylesheet" href="Style_Phone.css" media="screen and (max-width: 925px)" id="phoneStyle">
         <link rel="stylesheet" href="Style_PhoneMini.css" media="screen and (max-width: 394px)" id="miniPhoneStyle">
         <link rel="stylesheet" href="theme.css">
+        <link rel="stylesheet" href="strangeness.css">
         <link rel="stylesheet" href="chamber.css">
         <link rel="stylesheet" href="phone.css">
         <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -510,8 +511,8 @@
             </section>
             <section id="strangenessTab" style="display: none;" role="none">
                 <section id="strangenessSubtabMatter" class="insideTab" aria-label="Current tab">
-                    <div class="center greenText">
-                        <h2 class="biggerWord">Strange matter</h2>
+                    <div class="strange-matter-summary">
+                        <h2>Strange matter</h2>
                         <p>Stage reset reward: <span class="whiteText"><span id="strange0Gain">1</span> <span id="strange0Type">Strange quarks</span></span><span id="strange1Unlocked">, <span class="whiteText"><span id="strange1Gain">1</span> Strangelets</span></span> | Time: <span id="stageTimeStrangeness" class="whiteText">0 seconds</span></p>
                         <p><span id="strangeRateType">Strange quarks</span> rate: <span id="strangeRate" class="whiteText">0 per eon</span><span id="strangePeak" class="hasTitle" data-title="Time since peak: 0 seconds"> (Peak: <span class="whiteText">0 per eon</span> | At: <span id="strangePeakAt" class="whiteText">0 seconds</span>)</span></p>
                     </div>
@@ -548,9 +549,22 @@
                             </div>
                         </section>
                     </article>
-                    <h2 id="strangenessHeader" class="greenText center"><span class="bigWord">Strangeness</span><button type="button" id="strangenessVisibility" class="selectBtn">Permanent ones are hidden</button></h2>
+                    <div class="descriptionTextMain strangeness-inspector">
+                        <div id="strangenessText" class="descriptionText">
+                            <h3><span id="strangenessExtra"></span><span id="strangenessName" class="darkorchidText">Choose an upgrade</span></h3>
+                            <p class="greenText">Effect: <span id="strangenessEffect" class="orchidText"></span></p>
+                            <p class="greenText">Requirement: <span id="strangenessCost" class="darkvioletText">Strange quarks.</span></p>
+                        </div>
+                        <div id="strangenessToggles">
+                            <button type="button" id="toggleHover1" class="toggleHover">Hover to create ON</button>
+                            <button type="button" id="createAllStrangeness" class="hollowButton">Create all</button>
+                            <button type="button" id="toggleMax1" class="toggleMax">Max create ON</button>
+                        </div>
+                    </div>
+                    <h2 id="strangenessHeader"><span>Strangeness</span><button type="button" id="strangenessVisibility" class="selectBtn">Permanent ones are hidden</button></h2>
                     <article id="strangenessResearch" aria-labelledby="strangenessHeader">
-                        <section id="strangenessSection1" class="researchesDiv stage1borderImage" aria-label="Microworld">
+                        <section id="strangenessSection1" class="researchesDiv stage1borderImage" aria-labelledby="strangenessStage1Heading">
+                            <h3 id="strangenessStage1Heading">Microworld</h3>
                             <label id="strange1Stage1" class="stage1borderImage">
                                 <input type="image" src="Used_art/Particle+.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -592,7 +606,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="strangenessSection2" class="researchesDiv stage2borderImage" aria-label="Submerged">
+                        <section id="strangenessSection2" class="researchesDiv stage2borderImage" aria-labelledby="strangenessStage2Heading">
+                            <h3 id="strangenessStage2Heading">Submerged</h3>
                             <label id="strange1Stage2" class="stage2borderImage">
                                 <input type="image" src="Used_art/Water+.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -634,7 +649,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="strangenessSection3" class="researchesDiv stage3borderImage" aria-label="Accretion">
+                        <section id="strangenessSection3" class="researchesDiv stage3borderImage" aria-labelledby="strangenessStage3Heading">
+                            <h3 id="strangenessStage3Heading">Accretion</h3>
                             <label id="strange1Stage3" class="stage3borderImage">
                                 <input type="image" src="Used_art/ResearchA1.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -676,7 +692,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="strangenessSection4" class="researchesDiv stage4borderImage" aria-label="Interstellar">
+                        <section id="strangenessSection4" class="researchesDiv stage4borderImage" aria-labelledby="strangenessStage4Heading">
+                            <h3 id="strangenessStage4Heading">Interstellar</h3>
                             <label id="strange1Stage4" class="stage1borderImage">
                                 <input type="image" src="Used_art/Brown%20dwarf%20hot.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -718,7 +735,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="strangenessSection5" class="researchesDiv stage5borderImage" aria-label="Intergalactic">
+                        <section id="strangenessSection5" class="researchesDiv stage5borderImage" aria-labelledby="strangenessStage5Heading">
+                            <h3 id="strangenessStage5Heading">Intergalactic</h3>
                             <label id="strange1Stage5" class="stage2borderImage">
                                 <input type="image" src="Used_art/Nebula+.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -764,7 +782,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="strangenessSection6" class="researchesDiv stage6borderImage" aria-label="Abyss">
+                        <section id="strangenessSection6" class="researchesDiv stage6borderImage" aria-labelledby="strangenessStage6Heading">
+                            <h3 id="strangenessStage6Heading">Abyss</h3>
                             <label id="strange1Stage6" class="stage4borderImage">
                                 <input type="image" src="Used_art/Time.png" alt="" draggable="false" aria-controls="strangenessCost strangenessEffect">
                                 <span>Missing</span>
@@ -787,18 +806,6 @@
                             </label>
                         </section>
                     </article>
-                    <div class="descriptionTextMain">
-                        <div id="strangenessToggles">
-                            <button type="button" id="toggleHover1" class="toggleHover">Hover to create ON</button>
-                            <button type="button" id="createAllStrangeness" class="hollowButton">Create all</button>
-                            <button type="button" id="toggleMax1" class="toggleMax">Max create ON</button>
-                        </div>
-                        <div id="strangenessText" class="descriptionText">
-                            <h3 class="greenText">Type: <span id="strangenessExtra"></span><span id="strangenessName" class="darkorchidText">Hover to see.</span></h3>
-                            <p class="greenText">Effect: <span id="strangenessEffect" class="orchidText">Hover to see.</span></p>
-                            <p class="greenText">Requirement: <span id="strangenessCost" class="darkvioletText">Strange quarks.</span></p>
-                        </div>
-                    </div>
                 </section>
                 <section id="strangenessSubtabMilestones" class="insideTab" style="display: none;" aria-label="Current tab">
                     <div class="center">

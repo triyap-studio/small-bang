@@ -1,0 +1,171 @@
+#strangenessSubtabMatter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.46fr);
+  grid-template-areas:
+    "summary balances"
+    "heading details"
+    "research details";
+  align-items: start;
+  gap: 1rem;
+  width: min(76rem, calc(100% - 1.5rem));
+  margin-inline: auto;
+}
+
+.strange-matter-summary {
+  grid-area: summary;
+  display: grid;
+  gap: 0.35em;
+  color: var(--white-text);
+}
+
+.strange-matter-summary h2 { color: var(--green-text); font-size: 1.65em; }
+
+#strangeStructures {
+  grid-area: balances;
+  justify-content: flex-start;
+  align-self: stretch;
+  margin: 0;
+  gap: 0.5rem;
+}
+
+#strangeStructures > section {
+  flex: 1 1 8rem;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45em 0.65em;
+  border: 1px solid var(--window-border);
+  border-radius: 0.6em;
+  background: var(--window-color);
+}
+
+#strangeStructures h3 { font-size: 0.9em; }
+#strangeStructures > section > div:first-of-type { gap: 0.45em; align-items: center; }
+#strangeStructures img { width: 1.55em; height: 1.55em; border-radius: 0.28em; }
+#strangeStructures p {
+  width: auto;
+  height: auto;
+  border: 0;
+  color: var(--white-text);
+  background: none;
+  font-size: 1.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+#strangenessHeader {
+  grid-area: heading;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 0.8em;
+  color: var(--green-text);
+}
+
+#strangenessResearch {
+  grid-area: research;
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#strangenessResearch > .researchesDiv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  justify-content: stretch;
+  gap: 0.42em;
+  margin: 0;
+  padding: 0.65em;
+  border: 1px solid var(--window-border);
+  border-inline-start-width: 3px;
+  border-radius: 0.65em;
+}
+
+#strangenessResearch h3 {
+  grid-column: 1 / -1;
+  margin-block-end: 0.12em;
+  color: var(--white-text);
+}
+
+#strangenessResearch label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.42em;
+  align-items: center;
+  min-width: 0;
+  padding: 0.28em 0.42em;
+  border: 1px solid var(--window-border);
+  border-radius: 0.42em;
+  background: var(--background-color);
+}
+
+#strangenessResearch label:is(:hover, :focus-within) { background: var(--button-hover); }
+#strangenessResearch input { width: 32px; height: 32px; }
+#strangenessResearch strong {
+  color: var(--white-text);
+  font-size: 0.93em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#strangenessResearch label > span {
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+#strangenessPages, #strangenessToggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+#strangenessPages button { min-width: 2em; min-height: 2em; padding-inline: 0.3em; }
+
+.strangeness-inspector {
+  grid-area: details;
+  align-items: stretch;
+  padding: 0.75em;
+  border: 1px solid var(--window-border);
+  border-radius: 0.65em;
+  background: var(--window-color);
+  overflow-wrap: anywhere;
+}
+
+#strangenessText {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 0.35em;
+  width: auto;
+  text-align: start;
+}
+
+#strangenessText :is(#strangenessEffect, #strangenessCost) { color: var(--white-text); }
+#strangenessText:has(#strangenessExtra:empty) > p { display: none; }
+
+@media (min-height: 650px) {
+  html.bottom-bar .strangeness-inspector {
+    position: sticky;
+    top: 0.65rem;
+    z-index: 3;
+    max-height: 34svh;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  #strangenessSubtabMatter {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "summary" "balances" "heading" "details" "research";
+    gap: 0.65rem;
+  }
+}
