@@ -97,3 +97,34 @@ test('buying Strangeness spends the same quarks and gains the same levels', asyn
   expect(end.strangeness[1][0]).toBeGreaterThan(0);
   expect(end.strange[0].current).toBeLessThan(100);
 });
+
+test('Inflation purchases, refunds and saved loadouts agree with the original', async ({ page }) => {
+  const start = decode(prepared('vacuum'));
+  start.tree[0].fill(0);
+  start.toggles.max[2] = false;
+  start.cosmon[0].current = start.cosmon[0].total = 100;
+  const end = await same(page, encode(start), async (tab) => {
+    await press(tab, '#inflationTabBtn', '#inflationLoadouts');
+    const upgrade = tab.locator('#inflation2Tree1');
+    await expect(upgrade).toBeVisible();
+    await upgrade.dispatchEvent('mouseenter');
+    await expect(tab.locator('#inflationCost')).toContainText('Inflatons');
+    await press(tab, '#inflation2Tree1 > input');
+    const purchased = await saved(tab);
+    expect(purchased.tree[0][1]).toBeGreaterThan(0);
+    expect(purchased.cosmon[0].current).toBeLessThan(100);
+
+    await tab.locator('#loadoutsName').fill('Test loadout');
+    await press(tab, '#loadoutsSave', '#inflationRefund');
+    await expect(tab.locator('#alertConfirm')).toBeVisible();
+    await accept(tab);
+    expect((await saved(tab)).cosmon[0].current).toBe(100);
+
+    await tab.locator('#loadoutsList').getByRole('button', { name: 'Test loadout' }).dispatchEvent('click');
+    await press(tab, '#loadoutsLoad');
+    await expect(tab.locator('#inflationCost')).toHaveText(/Inflatons|Maxed/);
+  });
+  expect(end.inflation.loadouts[0]).toEqual(['Test loadout', [1]]);
+  expect(end.tree[0][1]).toBe(1);
+  expect(end.cosmon[0].current).toBeLessThan(100);
+});

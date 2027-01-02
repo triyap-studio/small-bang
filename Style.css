@@ -1039,30 +1039,6 @@ input.elementType3.created, .elementType3.awaiting:hover { background: #0000c1; 
 #milestonesProgressArea span { width: 5em; }
 #milestonesProgressArea span:first-of-type { width: 10.8em; }
 
-#inflation {
-    display: flex;
-    flex-direction: column;
-    background-color: #01003c;
-    border: 2px solid #6500e0;
-    border-radius: 4px;
-    padding: 0.5em;
-    gap: 0.5em;
-    margin-top: -1em;
-    margin-bottom: -0.6em;
-}
-
-#inflation > section {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5em;
-}
-
-#inflation > section:not(:first-of-type) {
-    border-top: 2px solid #5300c1;
-    padding-top: 0.5em;
-}
-
 #inflationLoadouts {
     display: flex;
     align-items: center;

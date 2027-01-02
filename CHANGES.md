@@ -24,3 +24,4 @@ No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
 
 - `index.html`: one more stylesheet, `public/phone.css`, for the bar at the bottom of narrow screens.
 - `Source_TS/Main.ts` and `Source_TS/Update.ts`: show Strangeness upgrade names beside their original controls, put mobile stage navigation above the list, and give the empty upgrade details a prompt.
+- `Source_TS/Main.ts` and `Source_TS/Update.ts`: show Inflation names beside their original controls, give the empty details a prompt, and report when Loadouts is expanded.

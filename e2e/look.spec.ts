@@ -86,6 +86,15 @@ async function look(page: Page, name: string): Promise<void> {
     await page.waitForTimeout(120);
     await page.screenshot({ path: `test-results/look/${name}-${tab}.png` });
     problems.push(...(await unreadable(page)).map((problem) => `${tab}: ${problem}`));
+    if (name === 'vacuum' && tab === 'inflation') {
+      await page.locator('#inflationLoadouts').click();
+      await expect(page.locator('#loadoutsEdit')).toBeVisible();
+      problems.push(...(await unreadable(page)).map((problem) => `loadouts: ${problem}`));
+      await page.locator('#inflationLoadouts').click();
+      await press(page, '#inflationSubtabBtnMilestones');
+      await expect(page.locator('#inflationMilestones')).toBeVisible();
+      problems.push(...(await unreadable(page)).map((problem) => `inflation milestones: ${problem}`));
+    }
   }
   expect([...new Set(problems)]).toEqual([]);
   if (name !== 'vacuum') await upgrades(page, name);

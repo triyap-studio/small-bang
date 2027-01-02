@@ -550,6 +550,13 @@ const hoverUpgrades = (index: number, type: 'upgrades' | 'researches' | 'researc
     getUpgradeDescription(type);
     if (globalSave.SRSettings[0]) { getId('SRMain').textContent = getId(`${type === 'elements' ? type : 'upgrades'}Text`).innerText.replace('Type: ', '').replaceAll('\n\n', ' '); }
 };
+const showResearchName = (image: HTMLInputElement) => {
+    const name = document.createElement('strong');
+    name.textContent = image.alt;
+    name.setAttribute('aria-hidden', 'true');
+    image.after(name);
+};
+
 const hoverStrangeness = (index: number, stageIndex: number, type: 'strangeness' | 'milestones' | 'inflation') => {
     if (type === 'inflation') {
         global.lastInflation = [index, stageIndex];
@@ -1645,10 +1652,7 @@ try { //Start everything
             const label = getId(`strange${i + 1}Stage${s}`);
             const image = getQuery(`#strange${i + 1}Stage${s} > input`) as HTMLInputElement;
             image.alt = global.strangenessInfo[s].name[i];
-            const name = document.createElement('strong');
-            name.textContent = image.alt;
-            name.setAttribute('aria-hidden', 'true');
-            image.after(name);
+            showResearchName(image);
             const hoverFunc = () => hoverStrangeness(i, s, 'strangeness');
             const clickFunc = () => buyStrangenessMax(i, s, 'strangeness');
             if (PC) {
@@ -1745,6 +1749,7 @@ try { //Start everything
             const label = getId(`inflation${i + 1}Tree${s + 1}`);
             const image = getQuery(`#inflation${i + 1}Tree${s + 1} > input`) as HTMLInputElement;
             image.alt = global.treeInfo[s].name[i];
+            showResearchName(image);
             const hoverFunc = () => hoverStrangeness(i, s, 'inflation');
             const clickFunc = () => buyStrangenessMax(i, s, 'inflation');
             if (PC) {
@@ -1791,7 +1796,7 @@ try { //Start everything
             loadoutsCurrent();
             loadoutsRecreate();
         } else { getId('loadoutsMain').style.display = 'none'; }
-        if (globalSave.SRSettings[0]) { getId('inflationLoadouts').ariaExpanded = `${global.loadoutsInfo.open}`; }
+        getId('inflationLoadouts').ariaExpanded = `${global.loadoutsInfo.open}`;
     });
     getId('loadoutsEdit').addEventListener('change', () => {
         const first = (getId('loadoutsEdit') as HTMLInputElement).value.split(/[., ]+/);

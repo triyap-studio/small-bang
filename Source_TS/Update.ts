@@ -1667,8 +1667,8 @@ export const getUpgradeDescription = (type: 'upgrades' | 'researches' | 'researc
     if (type === 'inflation') {
         const index = global.lastInflation[0];
         if (index === null) {
-            getId('inflationName').textContent = 'Hover to see.';
-            getId('inflationEffect').textContent = 'Hover to see.';
+            getId('inflationName').textContent = 'Choose an inflation';
+            getId('inflationEffect').textContent = '';
             getId('inflationCost').textContent = 'Inflatons.';
             return;
         }
