@@ -104,7 +104,7 @@ test('the groups, and what a Collapse takes back', () => {
 });
 
 describe('in true vacuum', () => {
-  const vacuum: StarsInVacuum = { capture: false, inner: false, quark: false, white: false, automatic: false, intergalactic: false, spared: false, holes: '3.20' };
+  const vacuum: StarsInVacuum = { capture: false, inner: false, quark: false, white: false, automatic: false, intergalactic: false, spared: false, ranked: false, holes: '3.20' };
   const all: StarsInVacuum = { ...vacuum, capture: true, inner: true, quark: true, white: true, automatic: true, intergalactic: true };
   const extra: Item[] = ([['upgrades', 5], ['researches', 5], ['researchesExtra', 3], ['researchesExtra', 4], ['researchesAuto', 0]] as const)
     .map(([kind, index]) => ({ kind, index, name: 'x', level: 0, max: 1, cost: 1, scaling: 0, open: true }));
@@ -130,7 +130,8 @@ describe('in true vacuum', () => {
   test('every detail fits', () => { for (const { detail, id } of shown(all)) expect((detail ?? '').length, id).toBeLessThanOrEqual(31); });
   test('the hint tells where Solar mass comes from, and what a Collapse resets', () => {
     expect(starHint(facts({ vacuum }))).toMatch(/Accretion.*Collapse/);
-    expect(starHint(facts({ vacuum }))).not.toContain('Submerged');
+    expect(starHint(facts({ vacuum }))).not.toMatch(/Submerged|Void/);
+    expect(starHint(facts({ vacuum: { ...vacuum, ranked: true } }))).toContain('In the Void, a Rank takes');
     expect(starHint(facts({ vacuum: { ...vacuum, spared: true } }))).toContain('not Submerged');
     expect(starHint(facts({ vacuum, loses: false }))).not.toContain('Collapse');
   });

@@ -266,6 +266,7 @@ function readVacuumStars(): StarsInVacuum {
     automatic: isAutomatic(),
     intergalactic: player.strangeness[5]![3]! >= 1,
     spared: player.tree[1]![5]! >= 4,
+    ranked: player.challenges.active === 0,
     holes: format(effectsCache.star[2], { padding: true }),
   };
 }

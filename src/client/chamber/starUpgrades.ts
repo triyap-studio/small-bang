@@ -13,6 +13,8 @@ export interface StarsInVacuum {
   intergalactic: boolean;
   /** Collapse no longer resets Submerged. */
   spared: boolean;
+  /** In the Void, a Rank starts this stage over too. */
+  ranked: boolean;
   /** What Black holes multiply by, already written the way the game writes it. */
   holes: string;
 }
@@ -163,7 +165,8 @@ export const starTitles = ({ loses, vacuum }: StarFacts): Titles =>
 export function starHint({ loses, vacuum }: StarFacts): string {
   if (vacuum) {
     const taken = loses ? ` Collapse takes researches back, except the one for new stars, and starts the Stages before this one again${vacuum.spared ? ', but not Submerged' : ''}.` : '';
-    return `Upgrades cost Stardust. Solar mass comes from your Mass in Accretion, up to a limit.${taken}`;
+    const voided = vacuum.ranked ? ' In the Void, a Rank takes them too.' : '';
+    return `Upgrades cost Stardust. Solar mass comes from your Mass in Accretion, up to a limit.${taken}${voided}`;
   }
   return loses
     ? 'Upgrades cost Stardust. Collapse takes researches back, except the one for new stars. The rest stays.'

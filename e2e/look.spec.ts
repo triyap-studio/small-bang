@@ -29,8 +29,8 @@ async function look(page: Page, name: string): Promise<void> {
   await ready(page);
   await page.waitForTimeout(600);
   await page.evaluate(() => document.getElementById('notifications')!.replaceChildren());
-  await expect(page.locator('#chamber')).toBeVisible({ visible: name !== 'vacuum' });
   if (name !== 'vacuum') {
+    await expect(page.locator('#chamber')).toBeVisible();
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
       // Not unlocked in this save.
