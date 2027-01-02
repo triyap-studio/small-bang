@@ -35,11 +35,11 @@ export interface Chamber {
   charge(): number | null;
 }
 
-/** The stages that have a scene. In true vacuum only Abyss: the others work on one another there. */
+/** The stages that have a scene. In true vacuum only the first and the last so far. */
 type Staged = 1 | 2 | 3 | 4 | 5 | 6;
 const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return active === 6 || (!player.inflation.vacuum && active >= 1) ? active as Staged : null;
+  return active === 1 || active === 6 || (!player.inflation.vacuum && active >= 1) ? active as Staged : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;

@@ -2,7 +2,7 @@ import type { Moment } from '../../../Source_TS/Bridge.ts';
 import type { Box } from './storage.ts';
 
 /** What the game tells, and what the chamber makes of it. */
-export type Heard = Moment | 'particle' | 'atom' | 'molecule' | 'drop' | 'puddle' | 'basin' | 'grain' | 'rock' | 'globe' | 'ember' | 'star' | 'giant' | 'cloud' | 'swarm' | 'shade';
+export type Heard = Moment | 'preon' | 'quark' | 'particle' | 'atom' | 'molecule' | 'drop' | 'puddle' | 'basin' | 'grain' | 'rock' | 'globe' | 'ember' | 'star' | 'giant' | 'cloud' | 'swarm' | 'shade';
 
 const KEY = 'smallbang.sound';
 /** In a second, of any kind; the last ones are kept for the great moments. */
@@ -10,7 +10,7 @@ const MOST = 8;
 const MOST_SMALL = 6;
 const GREAT: ReadonlySet<Heard> = new Set(['discharge', 'vaporization', 'rank', 'collapse', 'galaxy', 'merge', 'nucleation', 'stage', 'universe', 'end']);
 /** In ms, before the same one is heard again. */
-const AGAIN: Partial<Record<Heard, number>> = { made: 70, particle: 70, atom: 110, drop: 70, puddle: 110, grain: 70, rock: 110, ember: 70, star: 110, cloud: 110, swarm: 110, shade: 110, refused: 350, upgrade: 90 };
+const AGAIN: Partial<Record<Heard, number>> = { made: 70, preon: 70, quark: 90, particle: 70, atom: 110, drop: 70, puddle: 110, grain: 70, rock: 110, ember: 70, star: 110, cloud: 110, swarm: 110, shade: 110, refused: 350, upgrade: 90 };
 const AGAIN_OTHERWISE = 150;
 const HUM_AGAIN = 1000;
 
@@ -28,6 +28,8 @@ type Recipe = (Tone | Noise)[];
 /** A quiet laboratory: ticks of a particle counter, glass, a low hum. */
 const RECIPES: Record<Heard, Recipe> = {
   made: [{ from: 5200, to: 2600, length: 0.035, volume: 0.5 }, { pitch: 1480, to: 1320, length: 0.06, volume: 0.1 }],
+  preon: [{ from: 7600, to: 5200, length: 0.03, volume: 0.35 }, { pitch: 2960, to: 2794, length: 0.06, volume: 0.04 }],
+  quark: [{ pitch: 1175, to: 1245, length: 0.09, volume: 0.07 }, { pitch: 1568, to: 1480, length: 0.09, volume: 0.05 }, { from: 5200, to: 3600, length: 0.02, volume: 0.25 }],
   particle: [{ from: 5600, to: 2800, length: 0.025, volume: 0.5 }, { pitch: 1568, to: 1397, length: 0.05, volume: 0.09 }],
   atom: [{ pitch: 1760, length: 0.35, volume: 0.1 }, { pitch: 2640, length: 0.28, volume: 0.05 }, { from: 5200, to: 2600, length: 0.03, volume: 0.25 }],
   molecule: [{ pitch: 294, length: 0.5, volume: 0.13 }, { pitch: 440, length: 0.45, volume: 0.09 }, { pitch: 587, length: 0.4, volume: 0.06 }],

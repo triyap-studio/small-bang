@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { bodies, change, charge, Fading, World, type Reading } from '../../src/client/chamber/world.ts';
+import { beneath, bodies, change, charge, Fading, World, type Reading } from '../../src/client/chamber/world.ts';
 
 const reading = (over: Partial<Reading> = {}): Reading => ({ made: [24, 9, 3], have: [194, 31, 3], energy: 129, next: 150, goals: 0, discharge: true, ...over });
 const EMPTY = reading({ made: [0, 0, 0], have: [0, 0, 0], energy: 0 });
@@ -161,5 +161,26 @@ describe('the world', () => {
   test('slow frames mean fewer tracks', () => {
     world.slow = true;
     run(20, () => reading({ have: [1e16, 1e11, 1e7] }), () => expect(world.tracks.length).toBeLessThanOrEqual(8));
+  });
+});
+
+describe('in true vacuum', () => {
+  const deep = (under: number[], over: Partial<Reading> = {}): Reading => reading({ under, ...over });
+  test('Preons and Quarks are more of them, up to a limit', () => {
+    expect(beneath([0, 0], false)).toEqual({ preons: 12, trios: 0 });
+    expect(beneath([908, 960], false).preons).toBeGreaterThan(beneath([5, 0], false).preons);
+    expect(beneath([Infinity, Infinity], false)).toEqual({ preons: 80, trios: 10 });
+    expect(beneath([Infinity, Infinity], true)).toEqual({ preons: 36, trios: 6 });
+  });
+  test('making or losing them is a change', () => {
+    expect(change(deep([5, 2]), deep([6, 2]))).toBe('made');
+    expect(change(deep([5, 2]), deep([0, 0]))).toBe('sweep');
+    expect(change(reading(), deep([5, 2])), 'the vacuum itself changed').toBe('none');
+  });
+  test('a new Quark swells its trio', () => {
+    const world = new World(() => 0.5);
+    world.step(1 / 60, deep([5, 2]), SIZE);
+    world.step(1 / 60, deep([5, 3]), SIZE);
+    expect([...world.swelled.keys()]).toEqual([expect.stringMatching(/^quark\d$/)]);
   });
 });

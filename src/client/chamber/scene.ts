@@ -30,7 +30,10 @@ export function luck(): number {
 
 /** Copies what the original wrote: no number is worked out here. */
 export function copy(from: HTMLElement, to: HTMLElement): void {
-  const text = from.textContent!;
+  say(from.textContent!, to);
+}
+/** Only what changed: the page is not laid out again for the same words. */
+export function say(text: string, to: HTMLElement): void {
   if (to.textContent !== text) to.textContent = text;
 }
 
