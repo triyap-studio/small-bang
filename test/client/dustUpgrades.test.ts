@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dustHint, dustLines, dustTitles, type DustFacts } from '../../src/client/chamber/dustUpgrades.ts';
+import { dustHint, dustLines, dustTitles, type DustFacts, type DustInVacuum } from '../../src/client/chamber/dustUpgrades.ts';
 import { arrange, owned, revealed, type Item } from '../../src/client/chamber/upgrades.ts';
 
 const UPGRADES = [1e-16, 1e-13, 1e-13, 1, 1e14, 1e17, 1e10, 1e22, 1e22, 1e23, 1e9, 1e26, 1e29];
@@ -18,7 +18,7 @@ function facts({ levels = {}, closed = [], ...over }: Partial<DustFacts> & { lev
     return { ...item, name: NAMES[id] ?? id, level: levels[id] ?? 0, open: !closed.includes(id) };
   });
   return {
-    mass: 0, max: false, rank: 1, loses: true, planetesimal: false, field: false, equilibrium: false, items,
+    mass: 0, max: false, rank: 1, loses: true, planetesimal: false, field: false, equilibrium: false, vacuum: null, items,
     numbers: {
       dust: ['1.01', '1.02'], planetesimal: ['1.02', null], protoplanet: '1.02', gas: ['5.20', '6.10'], magma: ['2', '3'], pebbles: ['8', '16'], gravity: ['1.00', '4.50'],
       rank: ['1.00', '1.37'], boost: '1.11', higher: true, satellitePrice: ['5', '10'], satellites: ['1.21', '1.30'], auto: 'Cosmic dust',
@@ -63,7 +63,7 @@ test('real numbers', () => {
   expect(find('researches4', { levels: { upgrades3: 1 } }).detail, 'no level left').toBe('×1.02 each');
   expect(find('upgrades6').effect).toBe('Cosmic dust is 2× stronger');
   expect(find('upgrades11').detail).toBe('×5 each time, not ×10');
-  expect(find('upgrades12').detail).toBe('Protoplanets ×1.21 → ×1.30');
+  expect(find('upgrades12').detail).toBe('×1.21 → ×1.30');
   expect(find('researchesExtra0', { numbers: { ...facts().numbers, higher: false } }).detail, 'the last Rank').toBe('All its levels are open');
   expect(find('researches6').detail).toBe('×1.00 → ×4.50');
 });
@@ -120,4 +120,36 @@ test('buying from the list shows what it unlocks, not what was still waiting', (
   const set = (...ids: string[]): Set<string> => new Set(ids);
   expect(revealed(set('a', 'b'), set('a', 'b', 'waiting'), set('a', 'b', 'waiting', 'unlocked'))).toEqual(set('a', 'b', 'unlocked'));
   expect(revealed(set('a', 'b'), set('a', 'b', 'waiting'), set('a', 'waiting'))).toEqual(set('a'));
+});
+
+describe('in true vacuum', () => {
+  const vacuum: DustInVacuum = { gravity: false, submersion: false, armor: false, automatic: false, collapse: false, unlimited: false, clusters: '1.50', puddles: ['1.00', '5.19'], limit: '8e46', delay: '2.50' };
+  const all: DustInVacuum = { ...vacuum, gravity: true, submersion: true, armor: true, automatic: true, collapse: true };
+  const extra: Item[] = ([['upgrades', 13], ['researchesExtra', 4], ['researchesExtra', 5], ['researchesAuto', 0]] as const)
+    .map(([kind, index]) => ({ kind, index, name: 'x', level: 0, max: 1, cost: 1, scaling: 0, open: true }));
+  const shown = (one: DustInVacuum) => { const base = facts({ ...LATE, rank: 7, vacuum: one }); return dustLines({ ...base, items: [...base.items, ...extra] }); };
+  const line = (id: string, one: DustInVacuum) => shown(one).find((each) => each.id === id)!;
+
+  test('what only it has comes when the game shows it', () => {
+    for (const { kind, index } of extra) {
+      const id = `${kind}${index}`;
+      expect(line(id, vacuum), id).toBeUndefined();
+      expect(line(id, all), id).toBeDefined();
+    }
+  });
+  test('Tidal force unlocks a structure there', () => {
+    expect(line('upgrades11', vacuum)).toMatchObject({ affects: 'subsatellite', effect: 'Unlocks Subsatellites' });
+    expect(find('upgrades11').affects).toBe('satellite');
+  });
+  test('Ablative armor says what its next level does', () => {
+    expect(line('researchesExtra5', all)).toMatchObject({ effect: 'Cosmic dust has no limit any more', detail: 'Its limit: 8e46' });
+    expect(line('researchesExtra5', { ...all, unlimited: true }).detail).toBe('Dust ×2.50');
+  });
+  test('the hint tells what a Rank and Collapse take', () => {
+    const hint = (over: Partial<DustFacts>) => dustHint(facts({ ...LATE, ...over }));
+    expect(hint({ vacuum })).toMatch(/Preons.*new Rank/);
+    expect(hint({ vacuum })).not.toContain('Collapse');
+    expect(hint({ vacuum: all, loses: false })).toContain('Collapse');
+    expect(hint({ vacuum: all, loses: false })).not.toContain('new Rank');
+  });
 });

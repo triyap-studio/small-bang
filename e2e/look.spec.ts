@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of all six stages, and of Microworld and Submerged in true vacuum, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of all six stages, and of the first three in true vacuum, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum3', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();

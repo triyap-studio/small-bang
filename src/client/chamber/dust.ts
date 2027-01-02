@@ -3,7 +3,7 @@
 import type { Affects } from './upgrades.ts';
 import { NARROW, scale, size10, type Point, type Size } from './world.ts';
 
-/** What the disc knows of the game. `made`: Cosmic dust, Planetesimals, Protoplanets, Satellites. */
+/** What the disc knows of the game. `made`: Cosmic dust, Planetesimals, Protoplanets, Satellites, and Subsatellites in true vacuum. */
 export interface DustReading {
   rank: number;
   /** From 0 to 1, up to the next Rank. */
@@ -16,12 +16,12 @@ export interface DustReading {
 /** `r`: how far from the centre, 1 is the rim. `to`: where it flies to, 0 once there. `seen` and `hot` go from 0 to 1. */
 export interface Grain { r: number; angle: number; high: number; size: number; fall: number; to: number; seen: number; hot: number; leaves: boolean; rushes: boolean }
 /** One made structure. `kind`: its place in `made`. */
-export interface Body { kind: 1 | 2 | 3; index: number; r: number; angle: number; seen: number; hot: number; leaves: boolean; rushes: boolean }
+export interface Body { kind: 1 | 2 | 3 | 4; index: number; r: number; angle: number; seen: number; hot: number; leaves: boolean; rushes: boolean }
 /** A grain that reached the centre. */
 export interface Hit { angle: number; done: number }
 
 /** Of the body at each Rank, for the widest scene. The last one is never reached. */
-const SIZES = [64, 9, 17, 29, 43, 60, 82];
+const SIZES = [64, 9, 17, 29, 43, 60, 76, 86, 94];
 export const LAST_LOOK = SIZES.length - 2;
 const MOST_GRAINS = 260;
 const MOST_GRAINS_SLOW = 100;
@@ -30,7 +30,8 @@ const MOST_HITS = 24;
 const FIRST_GRAINS = 14;
 /** Grains over the limit, for what was just made. */
 const MORE_GRAINS = 30;
-const MOST = [0, 22, 5, 8] as const;
+const MOST = [0, 22, 5, 8, 8] as const;
+const KINDS = [1, 2, 3, 4] as const;
 const WORLDS = [0.52, 0.76, 0.95, 0.64, 0.86];
 /** In seconds. */
 export const RING_LASTS = 1;
@@ -53,7 +54,7 @@ export function disc({ width, height }: Size): { x: number; y: number; wide: num
   return { x: width * 0.5, y: height * (narrow ? 0.63 : 0.6), wide: Math.min(width * 0.47, 430), high: height * (narrow ? 0.27 : 0.3) };
 }
 /** Exactly as many as made, then fewer and fewer. */
-export const shown = (made: number, kind: 1 | 2 | 3): number =>
+export const shown = (made: number, kind: Body['kind']): number =>
   Math.min(MOST[kind], made > 3 ? Math.floor(3 + 8 * (size10(made) - size10(3))) : Math.max(0, Math.floor(made) || 0));
 export const grainsShown = ({ rank, made }: DustReading, slow: boolean): number =>
   rank < 1 ? 0 : Math.min(slow ? MOST_GRAINS_SLOW : MOST_GRAINS, Math.floor(FIRST_GRAINS + 85 * size10(made[0]!)));
@@ -98,7 +99,7 @@ export class Dust {
     this.time += seconds;
 
     if (now.rank > before.rank) this.#rank(before.rank);
-    else now.made.forEach((made, kind) => { if (made > before.made[kind]!) this.#made(kind, made); });
+    else now.made.forEach((made, kind) => { if (made > (before.made[kind] ?? 0)) this.#made(kind, made); });
     if (boosted) this.#boost(boosted);
 
     const falling = this.time - this.#gathered < FALL_LASTS;
@@ -120,7 +121,7 @@ export class Dust {
     this.grains = [];
     for (let i = grainsShown(now, this.slow); i > 0; i--) this.#grain({ r: 0.16 + 0.84 * Math.sqrt(this.#random()), seen: 1 });
     this.bodies = [];
-    for (const kind of [1, 2, 3] as const) for (let index = shown(now.made[kind]!, kind); index > 0; index--) this.#body(kind, index - 1, 1);
+    for (const kind of KINDS) for (let index = shown(now.made[kind] ?? 0, kind); index > 0; index--) this.#body(kind, index - 1, 1);
   }
 
   #grain(over: Partial<Grain>): void {
@@ -144,8 +145,8 @@ export class Dust {
     // What was just made may stay until it has fallen.
     const over = staying.filter(({ hot, to }) => !hot && !to);
     for (let i = over.length - most; i > 0; i--) over[i - 1]!.leaves = true;
-    for (const kind of [1, 2, 3] as const) {
-      const count = shown(now.made[kind]!, kind);
+    for (const kind of KINDS) {
+      const count = shown(now.made[kind] ?? 0, kind);
       const there = this.bodies.filter((body) => body.kind === kind && !body.leaves);
       for (const body of there) if (body.index >= count) body.leaves = true;
       for (let index = 0; index < count; index++) if (!there.some((body) => body.index === index)) this.#body(kind, index, 0);
@@ -168,7 +169,7 @@ export class Dust {
   #boost(affects: Affects): void {
     if (affects === 'dust' || affects === 'all') this.#spark(8);
     if (affects === 'rank') this.#ring();
-    const kind = (['planetesimal', 'protoplanet', 'satellite'] as Affects[]).indexOf(affects) + 1;
+    const kind = (['planetesimal', 'protoplanet', 'satellite', 'subsatellite'] as Affects[]).indexOf(affects) + 1;
     for (const body of this.bodies) if (kind ? body.kind === kind : affects === 'all') body.hot = 1;
   }
 
@@ -189,7 +190,7 @@ export class Dust {
     this.#gathered = this.time;
     for (const grain of this.grains) Object.assign(grain, { rushes: true, to: 0 });
     // Moons go with their world.
-    for (const body of this.bodies) body[body.kind === 3 ? 'leaves' : 'rushes'] = true;
+    for (const body of this.bodies) body[body.kind >= 3 ? 'leaves' : 'rushes'] = true;
   }
 
   /** `edge`: the surface of the body in the middle, as a distance from the centre. */
@@ -215,7 +216,7 @@ export class Dust {
     });
     let arrived = false;
     this.bodies = this.bodies.filter((body) => {
-      body.angle += (body.kind === 3 ? 1.1 - body.index * 0.06 : turning(body.r) * 0.7) * turn;
+      body.angle += (body.kind === 4 ? 2.6 - body.index * 0.1 : body.kind === 3 ? 1.1 - body.index * 0.06 : turning(body.r) * 0.7) * turn;
       if (body.rushes) {
         body.r = rushing(body.r);
         if (body.r <= edge * 0.6) { arrived = true; return false; }
