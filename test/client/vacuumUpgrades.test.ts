@@ -64,7 +64,8 @@ test('a line is as tall for sale and owned', () => {
 test('the hint tells what a reset can take, once there is another Stage', () => {
   expect(vacuumHint(facts())).toContain('Energy');
   expect(vacuumHint(facts({ superposition: true }))).not.toContain('Vaporization');
-  expect(vacuumHint(facts(LATE))).toContain('Collapse');
+  expect(vacuumHint(facts(LATE))).toContain('Collapse or a Galaxy');
   expect(vacuumHint(facts({ ...LATE, free: true }))).toContain('no longer spend');
 });
+test('Preons gain more from Deuterium than the others do', () => expect(find('upgrades7').detail).toBe('×1.02 for each one, Preons more'));
 test('titles', () => expect(vacuumTitles).toMatchObject({ researchesExtra: 'Special researches', researchesAuto: 'Elements' }));

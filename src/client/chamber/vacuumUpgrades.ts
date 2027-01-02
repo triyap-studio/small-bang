@@ -43,12 +43,12 @@ const words = (accretion: number, automatic: number): Record<string, Words<Vacuu
   upgrades2: says('atom', 'Atoms cost 8× less', ({ electrons }) => price(electrons)),
   upgrades3: says('atom', 'Atoms make 6× more', ({ atoms }) => rate(atoms), { needs: 'Needs an atom first' }),
   upgrades4: says('molecule', 'Molecules make 4× more', ({ molecules }) => rate(molecules), { needs: 'Needs a molecule first' }),
-  upgrades5: says('discharge', 'Unlocks Discharge', () => 'Starts every Stage over'),
+  upgrades5: says('discharge', 'Unlocks Discharge', () => 'Structures start over, in every Stage'),
   upgrades6: says('all', 'Prices rise more slowly'),
-  upgrades7: says('all', 'Structures you make boost their own kind', ({ deuterium }) => `×${deuterium} for each one, Preons less`),
+  upgrades7: says('all', 'Structures you make boost their own kind', ({ deuterium }) => `×${deuterium} for each one, Preons more`),
   upgrades8: says('molecule', 'Molecules make molecules'),
   upgrades9: says('molecule', 'Energy you keep speeds up Tritium', undefined, { after: 'upgrades8' }),
-  upgrades10: says('all', 'Energy you keep counts twice', () => 'And all of it speeds up Tritium'),
+  upgrades10: says('all', 'Energy you keep counts twice', () => 'All of it in Nuclear fusion'),
   researches0: says('all', 'Prices rise even more slowly', undefined, { after: 'upgrades6' }),
   researches1: says('all', 'Deuterium boosts more', undefined, { after: 'upgrades7' }),
   researches2: says('molecule', ({ tritium }) => `Molecules make molecules ${tritium}× faster`, undefined, { after: 'upgrades8' }),
@@ -83,5 +83,5 @@ export function vacuumHint({ free, superposition, accretion }: VacuumFacts): str
   const from = free ? 'Upgrades no longer spend Energy, you only need to have it.' : accretion > 0 ? 'Structures of every Stage give Energy.' : 'Structures you make give Energy.';
   if (!superposition) return free ? from : `${from} Spend it here.`;
   if (accretion === 0) return `${from} Discharge lets you earn it again; upgrades stay.`;
-  return `${from} Discharge keeps all of this. Vaporization can take the upgrades, a Rank researches too, Collapse special ones too.`;
+  return `${from} Discharge keeps all of this. Vaporization can take the upgrades, a Rank researches too, Collapse or a Galaxy special ones too.`;
 }
