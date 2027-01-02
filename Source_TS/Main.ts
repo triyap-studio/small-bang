@@ -989,12 +989,10 @@ try { //Start everything
         const pages = document.createElement('div');
         pages.id = 'strangenessPages';
         let pagesInner = '';
-        for (let i = 1; i <= 6; i++) { pagesInner += `<button type="button" id="strangenessPage${i}" class="stage${i}borderImage hollowButton">${i}</button>`; }
-        pagesInner += '<button type="button" id="strangenessPageAll" class="stageAllborderImage hollowButton">All</button>';
+        for (let i = 1; i <= 6; i++) { pagesInner += `<button type="button" id="strangenessPage${i}" class="stage${i}borderImage hollowButton" aria-label="${global.stageInfo.word[i]}">${i}</button>`; }
+        pagesInner += '<button type="button" id="strangenessPageAll" class="stageAllborderImage hollowButton" aria-label="All stages">All</button>';
         pages.innerHTML = pagesInner;
-        specialHTML.styleSheet.textContent += ` #strangenessPages { display: flex; justify-content: center; column-gap: 0.36em; }
-            #strangenessPages button { width: 2.08em; height: calc(2.08em - 2px); border-top: none; border-radius: 0 0 4px 4px; }`;
-        getId('strangenessResearch').append(pages);
+        getId('strangenessResearch').prepend(pages);
         const createStrButton = document.createElement('button');
         createStrButton.className = 'hollowButton';
         createStrButton.textContent = 'Create';
@@ -1647,6 +1645,10 @@ try { //Start everything
             const label = getId(`strange${i + 1}Stage${s}`);
             const image = getQuery(`#strange${i + 1}Stage${s} > input`) as HTMLInputElement;
             image.alt = global.strangenessInfo[s].name[i];
+            const name = document.createElement('strong');
+            name.textContent = image.alt;
+            name.setAttribute('aria-hidden', 'true');
+            image.after(name);
             const hoverFunc = () => hoverStrangeness(i, s, 'strangeness');
             const clickFunc = () => buyStrangenessMax(i, s, 'strangeness');
             if (PC) {

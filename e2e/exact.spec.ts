@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { original } from '../scripts/original.ts';
-import { HOUR, MINUTE, SECOND, START, buyEverything, decode, open, press, ready, saved, serve } from './helpers.ts';
+import { HOUR, MINUTE, SECOND, START, buyEverything, decode, encode, open, press, ready, saved, serve } from './helpers.ts';
 
 type Save = ReturnType<typeof decode>;
 type Play = (page: Page) => Promise<void>;
@@ -80,4 +80,20 @@ test('all the stages together', async ({ page }) => {
   const end = await same(page, prepared('vacuum'), keepBuying(10 * MINUTE, 1, 2, 3, 4, 5));
   // Submerged needs tritium here, which this save does not have: vaporization covers that stage.
   for (const stage of [1, 3, 4]) expect(end.buildings[stage][1].true, `stage ${stage}`).toBeGreaterThan(0);
+});
+
+test('buying Strangeness spends the same quarks and gains the same levels', async ({ page }) => {
+  const start = decode(prepared('vacuum'));
+  start.strangeness[1][0] = 0;
+  start.strange[0].current = start.strange[0].total = 100;
+  const end = await same(page, encode(start), async (tab) => {
+    await press(tab, '#strangenessTabBtn');
+    const upgrade = tab.locator('#strange1Stage1');
+    await expect(upgrade).toBeVisible();
+    await upgrade.dispatchEvent('mouseenter');
+    await expect(tab.locator('#strangenessCost')).toContainText('Strange quarks');
+    await press(tab, '#strange1Stage1 > input');
+  });
+  expect(end.strangeness[1][0]).toBeGreaterThan(0);
+  expect(end.strange[0].current).toBeLessThan(100);
 });

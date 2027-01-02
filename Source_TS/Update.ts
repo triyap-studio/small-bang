@@ -1698,8 +1698,8 @@ export const getUpgradeDescription = (type: 'upgrades' | 'researches' | 'researc
         const extraHTML = getId('strangenessExtra');
         if (index === null) {
             extraHTML.textContent = '';
-            getId('strangenessName').textContent = 'Hover to see.';
-            getId('strangenessEffect').textContent = 'Hover to see.';
+            getId('strangenessName').textContent = 'Choose an upgrade';
+            getId('strangenessEffect').textContent = '';
             getId('strangenessCost').textContent = 'Strange quarks.';
             return;
         }

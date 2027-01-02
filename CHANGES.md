@@ -23,3 +23,4 @@ No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
 ## 2027-01-02
 
 - `index.html`: one more stylesheet, `public/phone.css`, for the bar at the bottom of narrow screens.
+- `Source_TS/Main.ts` and `Source_TS/Update.ts`: show Strangeness upgrade names beside their original controls, put mobile stage navigation above the list, and give the empty upgrade details a prompt.
