@@ -4,17 +4,17 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of the first five stages, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of all six stages, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
   }));
 });
 
-const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'reset0Button', 'reset1Button', 'makeAllStructures', 'toggleAll'];
+const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'verse0Btn', 'reset0Button', 'reset1Button', 'reset2Button', 'makeAllStructures', 'toggleAll'];
 async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
   const save = decode(readFileSync(new URL(`saves/${name}.txt`, import.meta.url), 'utf8'));
@@ -32,7 +32,7 @@ async function look(page: Page, name: string): Promise<void> {
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
       // Not unlocked in this save.
-      if (button.closest('.buyBuilding[style*="none"]')) return false;
+      if (button.closest('[style*="none"]')) return false;
       button.scrollIntoView({ block: 'center' });
       const { left, top, width, height } = button.getBoundingClientRect();
       return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
@@ -53,8 +53,10 @@ async function look(page: Page, name: string): Promise<void> {
 
 /** The upgrades are beside the scene, or under it here, and really buy. */
 async function upgrades(page: Page, name: string): Promise<void> {
-  await expect(page.locator('#upgradeTabBtn')).toBeHidden();
-  await press(page, '#stageTabBtn');
+  // That save is in true vacuum, where the other stages need the tab.
+  await expect(page.locator('#upgradeTabBtn')).toBeVisible({ visible: name === 'stage6' });
+  // Pressing a tab twice turns to its next page, when it has one.
+  await press(page, '#stageTabBtn', '#stageSubtabBtnStructures');
   await page.getByRole('button', { name: 'Upgrades' }).first().click();
   const list = page.locator('#chamberUpgrades');
   await expect(list).toBeVisible();

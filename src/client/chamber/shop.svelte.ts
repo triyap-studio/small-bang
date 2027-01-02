@@ -3,6 +3,7 @@ import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
+import { darkHint, darkLines, darkTitles } from './darkUpgrades.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
 import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
 import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
@@ -11,12 +12,14 @@ import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
-  stage: 1 | 2 | 3 | 4 | 5;
+  stage: 1 | 2 | 3 | 4 | 5 | 6;
   /** What pays for it. */
   money: number;
   /** How the game writes it. */
   has: string;
-  currency: 'Energy' | 'Drops' | 'Mass' | 'Stardust';
+  currency: 'Energy' | 'Drops' | 'Mass' | 'Stardust' | 'Dark matter';
+  /** A second money, for some of the lines. */
+  also?: { has: string; currency: string };
   hint: string;
   titles: Titles;
   lines: Line[];
@@ -73,7 +76,7 @@ function readMicroworld(): Seen {
 }
 
 /** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */
-function grown(stage: 2 | 3 | 4, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
+function grown(stage: 2 | 3 | 4 | 6, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
   const level = player[kind][stage]![index]!;
   const write = (at: number): string => format(boost(at), { padding });
   return [write(counts), level < global[`${kind}Info`][stage]!.max[index]! ? write(level + 1) : null];
@@ -238,7 +241,53 @@ function readIntergalactic(): Seen {
   };
   return { stage: 5, money: dust, has: format(stardust), currency: 'Stardust', hint: galaxyHint(facts), titles: galaxyTitles(facts), lines: galaxyLines(facts) };
 }
-const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion, 4: readInterstellar, 5: readIntergalactic };
+
+/** For sale in Abyss only. Its price skips what Strangeness already gives, as `buyUpgrades` counts it. */
+function resetAutomatization(): Item {
+  const { name, costRange, max } = global.researchesAutoInfo;
+  const level = player.researchesAuto[2]!;
+  const skipped = [1, 2, 3, 4].filter((stage) => player.strangeness[stage]![4]! >= 1).length;
+  const at = Math.max(level - skipped + (player.inflation.vacuum ? 1 : 0), 0);
+  return { kind: 'researchesAuto', index: 2, name: name[2]!, level, max: max[2]!, cost: costRange[2]![at] ?? 0, scaling: 0, open: checkUpgrade(2, 6, 'researchesAuto') };
+}
+function readAbyss(): Seen {
+  const matter = player.buildings[6][0].current;
+  const { energy } = player.darkness;
+  const [aggregation] = player.researches[6]!;
+  const nucleation = player.upgrades[6]![0] === 1;
+  const reset = resetAutomatization();
+  // As the game counts it: how many levels multiply by 3.
+  const strong = (player.challenges.active === 0 ? 2 : 6) + player.researchesExtra[6]![0]!;
+  const unlocks = nucleation ? undefined : [6, 10, 12, 20].find((level) => level > aggregation!);
+  const facts = {
+    matter: matter.toNumber(), energy, nucleation,
+    max: isMax(),
+    darkness: player.strangeness[6]![3]! >= 1,
+    resets: player.progress.main >= 19,
+    vacuum: player.inflation.vacuum,
+    items: [...items(6), reset],
+    numbers: {
+      makes: format(aggregation! < strong ? 3 : 2),
+      strong: format(strong),
+      unlocks: unlocks === undefined ? null : format(unlocks),
+      speed: format(1.1),
+      later: grown(6, 'researches', 1, (level) => 1 + level, { padding: false }),
+      planets: grown(6, 'researches', 2, (level) => 1 + level / 100, { padding: false }),
+      energies: grown(6, 'researches', 3, (level) => 1 + level, { padding: false }),
+      delay: grown(6, 'researchesExtra', 2, (level) => calculateEffects.effectiveDarkEnergy() ** (level / 5)),
+      universes: grown(6, 'researchesExtra', 3, (level) => calculateEffects.darkSoftcap(true) ** (level / 40)),
+      power: grown(6, 'researchesExtra', 4, (level) => (4 + level) / 20, { padding: false }),
+      galaxies: format(global.mergeInfo.score / 1e4 + 1),
+      // The game's own description names it.
+      reset: reset.level >= reset.max ? null : /auto (\w+)/.exec(global.researchesAutoInfo.effectText[2]!())?.[1] ?? null,
+    },
+  };
+  return {
+    stage: 6, money: facts.matter, has: format(matter), currency: 'Dark matter', ...(nucleation && { also: { has: format(energy), currency: 'Dark energy' } }),
+    hint: darkHint(facts), titles: darkTitles(facts), lines: darkLines(facts),
+  };
+}
+const READ: Record<number, () => Seen> = { 2: readSubmerged, 3: readAccretion, 4: readInterstellar, 5: readIntergalactic, 6: readAbyss };
 const read = (): Seen => (READ[player.stage.active] ?? readMicroworld)();
 
 const names = (lines: Line[]): Set<string> => new Set(lines.map(({ id }) => id));
@@ -306,6 +355,7 @@ export class Shop {
     // Read again each time the game is.
     const { stage } = this.seen;
     if (isSecret(line, player.progress.element[1]!)) return 'Effect is not yet known.';
+    if (kind === 'researchesAuto') return global.researchesAutoInfo.effectText[index]!();
     if (kind === 'elements') return global.elementsInfo.effectText[index]!();
     return kind === 'ASR' ? global.ASRInfo.effectText() : global[`${kind}Info`][stage]!.effectText[index]!();
   }

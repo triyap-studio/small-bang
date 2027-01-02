@@ -12,6 +12,7 @@
     brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
     mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
     nebula: ['building1'], cluster: ['building2'], galaxy: ['building3'], merge: ['reset0Main'],
+    universe: ['verse0'], planet: ['building1'], nucleation: ['reset0Main'],
     all: ['building1', 'building2', 'building3', 'building4', 'building5'],
   };
   const SWITCH = { structures: 'Structures', upgrades: 'Upgrades' } as const;
@@ -70,7 +71,7 @@
   /** Whole above 1. In Accretion it starts far under that. */
   const toGo = ({ missing }: Line): string => shop.price(missing > 1 ? Math.ceil(missing) : missing);
   const label = (line: Line): string => {
-    const price = `${shop.price(line.cost)} ${shop.seen.currency}`;
+    const price = `${shop.price(line.cost)} ${line.currency ?? shop.seen.currency}`;
     if (line.state === 'owned') return `${line.name}, ${line.waits ? 'works after the next Collapse' : 'owned'}`;
     if (line.state === 'locked') return `${line.name}, ${price}. ${line.detail ?? 'Not yet'}`;
     return `Buy ${line.name} for ${price}${line.state === 'short' ? `, ${toGo(line)} missing` : ''}`;
@@ -140,6 +141,12 @@
       <path class="cold" d="M12 12c3-4 8-2 8 2 0 5-7 8-12 6M12 12c-3 4-8 2-8-2 0-5 7-8 12-6" /><circle class="full" cx="12" cy="12" r="2.4" />
     {:else if affects === 'merge'}
       <path class="cold" d="M9 11a3 3 0 1 0-3 3c4 0 6-3 5-7M15 13a3 3 0 1 0 3-3c-4 0-6 3-5 7" />
+    {:else if affects === 'universe'}
+      <circle class="cold water" cx="12" cy="12" r="9" /><path class="bone" d="M12 12c2-2.6 5-1 4.6 1.4M12 12c-2 2.6-5 1-4.6-1.4M7 7h.1M16 17h.1M15 6.5h.1" />
+    {:else if affects === 'planet'}
+      <circle class="bone" cx="12" cy="12" r="7" stroke-opacity="0.45" /><path class="cold" d="M5.5 14.5A7 7 0 0 1 14 5.3" stroke-width="2.4" />
+    {:else if affects === 'nucleation'}
+      <circle class="full" cx="12" cy="12" r="2.4" /><circle class="cold" cx="12" cy="12" r="6" /><circle class="cold" cx="12" cy="12" r="10" stroke-dasharray="3 3.3" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}
@@ -192,6 +199,7 @@
         <header>
           <p class="energy"><b>{shop.seen.has}</b> {shop.seen.currency}</p>
           <button type="button" aria-disabled={!shop.ready} onclick={buyAll} onpointerdown={(event) => hold(event, buyAll)} onpointerleave={release}>Buy all ready</button>
+          {#if shop.seen.also}<p class="energy also"><b>{shop.seen.also.has}</b> {shop.seen.also.currency}</p>{/if}
           <p>{shop.hint}</p>
           {#each ['toggleHover0', 'toggleMax0'] as id (id)}
             {#if original(id)}<button type="button" class="option" onclick={() => original(id)?.press()}>{original(id)?.text}</button>{/if}
@@ -229,6 +237,7 @@
   header p { grid-column: 1 / -1; color: #98a2b0; font-size: 0.86rem; line-height: 1.35; }
   header .energy { grid-column: 1; color: #ffb347; font-weight: 600; font-size: 0.9rem; }
   .energy b { font-size: 1.6rem; line-height: 1.1; }
+  header .also { grid-column: 1 / -1; color: #7fd6e8; } .also b { font-size: 1.15rem; }
   header button { padding: 0 10px; border-width: 1px; font-size: 0.86rem; font-weight: 600; }
   header button[aria-disabled="true"] { color: #8792a3; }
   header .option { background: none; font-weight: 400; }

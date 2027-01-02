@@ -1,10 +1,10 @@
 /** What the list of upgrades says: facts of the game in, lines out. No page and no game here. */
 
-export type Kind = 'upgrades' | 'elements' | 'researchesExtra' | 'researches' | 'ASR';
+export type Kind = 'upgrades' | 'elements' | 'researchesExtra' | 'researches' | 'researchesAuto' | 'ASR';
 /** What an upgrade improves. */
 export type Affects = 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'clouds' | 'dust' | 'planetesimal' | 'protoplanet' | 'satellite' | 'rank'
   | 'brown' | 'sequence' | 'supergiant' | 'hypergiant' | 'stars' | 'mass' | 'giant' | 'neutron' | 'hole'
-  | 'nebula' | 'cluster' | 'galaxy' | 'merge' | 'all';
+  | 'nebula' | 'cluster' | 'galaxy' | 'merge' | 'universe' | 'planet' | 'nucleation' | 'all';
 /** One thing to buy, as the game knows it. */
 export interface Item {
   kind: Kind;
@@ -20,6 +20,8 @@ export interface Item {
   open: boolean;
   /** Bought, but it works only after the next Collapse. */
   waits?: boolean;
+  /** What pays for it, when it is not what pays for the others. */
+  currency?: string;
 }
 export interface Facts {
   energy: number;
@@ -109,7 +111,7 @@ const WORDS: Record<string, Said> = {
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto ? `Next: ${auto}` : 'All three')),
 };
 export type Titles = Record<Kind, string>;
-export const TITLES: Titles = { upgrades: 'Upgrades', elements: 'Elements', researchesExtra: 'Clouds', researches: 'Researches', ASR: 'Automation' };
+export const TITLES: Titles = { upgrades: 'Upgrades', elements: 'Elements', researchesExtra: 'Clouds', researches: 'Researches', researchesAuto: 'Resets', ASR: 'Automation' };
 /** Shown from the start: up to Superposition, which opens the others. */
 const FIRST = ['upgrades2', 'upgrades3', 'upgrades4', 'upgrades5'];
 
