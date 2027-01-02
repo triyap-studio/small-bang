@@ -265,6 +265,8 @@ function readVacuumStars(): StarsInVacuum {
     white: (galaxy || hole > 0) && late,
     automatic: isAutomatic(),
     intergalactic: player.strangeness[5]![3]! >= 1,
+    quasi: player.tree[1]![9]! >= 1 || player.challenges.active !== 0,
+    bought: player.researchesAuto[0]!,
     spared: player.tree[1]![5]! >= 4,
     ranked: player.challenges.active === 0,
     holes: format(effectsCache.star[2], { padding: true }),

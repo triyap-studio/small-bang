@@ -11,6 +11,10 @@ export interface StarsInVacuum {
   automatic: boolean;
   /** Iron opens Intergalactic space too. */
   intergalactic: boolean;
+  /** Quasi-stars can be made: in the Void, they have to be unlocked elsewhere first. */
+  quasi: boolean;
+  /** Levels of Upgrade automatization: Submerged sells the first, Accretion the second. */
+  bought: number;
   /** Collapse no longer resets Submerged. */
   spared: boolean;
   /** In the Void, a Rank starts this stage over too. */
@@ -111,8 +115,9 @@ const WORDS: Record<string, Words<StarFacts['numbers']>> = {
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto === null ? 'All four' : `Next: ${auto ?? 'still unknown'}`)),
 };
 /** What changes in true vacuum, and what is only there. Solar mass comes from Accretion there, and stars raise its limit. */
-const vacuumWords = ({ intergalactic, holes }: StarsInVacuum): typeof WORDS => ({
-  upgrades5: says('all', 'Unlocks 1 more Element', () => 'And one for each Multiverse'),
+const vacuumWords = ({ intergalactic, quasi, bought, holes }: StarsInVacuum): typeof WORDS => ({
+  // The original promises more Elements, but has none for it: nothing reads this upgrade.
+  upgrades5: says('all', 'Does nothing yet', () => 'The game has no Element for it'),
   elements1: says('brown', 'Brown dwarfs and Puddles are 2× stronger'),
   elements3: says('mass', 'Brown dwarfs raise the limit of Solar mass more', () => 'And the limit of Cosmic dust'),
   elements4: says('stars', ({ beryllium }) => `All stars and Cosmic dust are ${beryllium}× stronger`),
@@ -120,12 +125,14 @@ const vacuumWords = ({ intergalactic, holes }: StarsInVacuum): typeof WORDS => (
   elements10: says('mass', 'The limit of Solar mass is 2× higher', () => 'And the limit of Preons'),
   elements14: says('stars', ({ beryllium }) => `All stars and Cosmic dust are ${beryllium}× stronger`),
   elements15: says('mass', 'All your stars raise the limit of Solar mass', () => 'And the limit of Cosmic dust'),
-  elements26: says('quasi', 'Unlocks Quasi-stars', () => (intergalactic ? 'And Intergalactic space' : 'The fifth kind of star')),
+  elements26: quasi
+    ? says('quasi', 'Unlocks Quasi-stars', () => (intergalactic ? 'And Intergalactic space' : 'The fifth kind of star'))
+    : says('all', intergalactic ? 'Opens Intergalactic space' : 'A Stage reset gives more', () => 'No Quasi-stars in the Void yet'),
   researchesExtra1: says('mass', 'Star system raises the limit of Solar mass', ({ transfer }) => `×${transfer}, and it is stronger`),
   researchesExtra3: says('neutron', 'Neutron stars make stars cheaper', () => 'Star system: 1 more level'),
   researchesExtra4: says('hole', 'Black holes speed up everything', () => `×${holes}`),
   researches5: says('hole', 'Quasi-stars leave Black holes too', () => 'One each for every level'),
-  researchesAuto0: says('all', 'Buys special researches for you', () => 'In every Stage', { needs: 'Buy it in Accretion first' }),
+  researchesAuto0: says('all', 'Buys special researches for you', () => 'In every Stage', { needs: `Buy it in ${bought < 1 ? 'Submerged' : 'Accretion'} first` }),
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto === null ? 'All five' : `Next: ${auto ?? 'still unknown'}`)),
 });
 /** Of those that come after the first ten, until Iron. */
@@ -165,7 +172,7 @@ export const starTitles = ({ loses, vacuum }: StarFacts): Titles =>
 export function starHint({ loses, vacuum }: StarFacts): string {
   if (vacuum) {
     const taken = loses ? ` Collapse takes researches back, except the one for new stars, and starts the Stages before this one again${vacuum.spared ? ', but not Submerged' : ''}.` : '';
-    const voided = vacuum.ranked ? ' In the Void, a Rank takes them too.' : '';
+    const voided = vacuum.ranked ? ' In the Void, a Rank takes researches back too, except the special ones.' : '';
     return `Upgrades cost Stardust. Solar mass comes from your Mass in Accretion, up to a limit.${taken}${voided}`;
   }
   return loses
