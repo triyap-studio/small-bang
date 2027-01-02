@@ -7,7 +7,7 @@
         <link rel="stylesheet" href="Style_Phone.css" media="screen and (max-width: 925px)" id="phoneStyle">
         <link rel="stylesheet" href="Style_PhoneMini.css" media="screen and (max-width: 394px)" id="miniPhoneStyle">
         <link rel="stylesheet" href="theme.css">
-        <link rel="stylesheet" href="strangeness.css">
+        <link rel="stylesheet" href="research.css">
         <link rel="stylesheet" href="chamber.css">
         <link rel="stylesheet" href="phone.css">
         <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -511,7 +511,7 @@
             </section>
             <section id="strangenessTab" style="display: none;" role="none">
                 <section id="strangenessSubtabMatter" class="insideTab" aria-label="Current tab">
-                    <div class="strange-matter-summary">
+                    <div class="research-summary">
                         <h2>Strange matter</h2>
                         <p>Stage reset reward: <span class="whiteText"><span id="strange0Gain">1</span> <span id="strange0Type">Strange quarks</span></span><span id="strange1Unlocked">, <span class="whiteText"><span id="strange1Gain">1</span> Strangelets</span></span> | Time: <span id="stageTimeStrangeness" class="whiteText">0 seconds</span></p>
                         <p><span id="strangeRateType">Strange quarks</span> rate: <span id="strangeRate" class="whiteText">0 per eon</span><span id="strangePeak" class="hasTitle" data-title="Time since peak: 0 seconds"> (Peak: <span class="whiteText">0 per eon</span> | At: <span id="strangePeakAt" class="whiteText">0 seconds</span>)</span></p>
@@ -549,7 +549,7 @@
                             </div>
                         </section>
                     </article>
-                    <div class="descriptionTextMain strangeness-inspector">
+                    <div class="descriptionTextMain research-inspector">
                         <div id="strangenessText" class="descriptionText">
                             <h3><span id="strangenessExtra"></span><span id="strangenessName" class="darkorchidText">Choose an upgrade</span></h3>
                             <p class="greenText">Effect: <span id="strangenessEffect" class="orchidText"></span></p>
@@ -869,8 +869,8 @@
             </section>
             <section id="inflationTab" style="display: none;" role="none">
                 <section id="inflationSubtabMatter" class="insideTab" aria-label="Current tab">
-                    <div class="center darkvioletText">
-                        <h2 class="biggerWord">Space matter</h2>
+                    <div class="research-summary">
+                        <h2>Space matter</h2>
                         <p>Inflatons gain on Vacuum reset: <span class="greenText" id="inflatonGainTrue">1</span> (<span class="greenText">true</span>) | <span class="redText" id="inflatonGainFalse">1</span> (<span class="redText">false</span>)</p>
                         <p id="cosmonGain">Cosmons gain on End reset: <span class="whiteText">1</span> | End timer: <span id="endTime" class="whiteText">0</span></p>
                         <p id="cosmonRate">Cosmons rate: <span class="whiteText">0 per second</span> (Peak: <span id="cosmonPeak" class="whiteText">0 per second</span> | At: <span id="cosmonPeakAt" class="whiteText">0 seconds</span>)</p>
@@ -906,9 +906,35 @@
                             </div>
                         </section>
                     </article>
-                    <h2 class="darkvioletText bigWord">Inflations</h2>
-                    <article id="inflation" aria-label="Inflations">
-                        <section id="inflationTree1" class="researchesDiv" aria-label="Inflatons">
+                    <div class="descriptionTextMain research-inspector">
+                        <div id="inflationText" class="descriptionText">
+                            <h3><span id="inflationName" class="orchidText">Choose an inflation</span></h3>
+                            <p>Effect: <span id="inflationEffect" class="orangeText"></span></p>
+                            <p>Requirement: <span id="inflationCost" class="redText">Resource.</span></p>
+                        </div>
+                        <div id="inflationActions">
+                            <button type="button" id="toggleHover2" class="toggleHover">Hover to create ON</button>
+                            <button type="button" id="inflationRefund" class="hollowButton">Refund</button>
+                            <button type="button" id="inflationLoadouts" class="hollowButton" aria-controls="loadoutsMain" aria-expanded="false">Loadouts <span class="downArrow"></span></button>
+                            <button type="button" id="toggleMax2" class="toggleMax">Max create ON</button>
+                        </div>
+                        <article id="loadoutsMain" style="display: none;" aria-label="Loadouts menu">
+                            <div>
+                                <label style="white-space: nowrap;">Selected: <input type="text" id="loadoutsName" autocomplete="off"></label>
+                                <button type="button" id="loadoutsLoad" class="hollowButton">Load</button>
+                                <button type="button" id="loadoutsSave" class="hollowButton">Save</button>
+                                <button type="button" id="loadoutsMove" class="hollowButton">Move</button>
+                                <button type="button" id="loadoutsDelete" class="hollowButton">Delete</button>
+                            </div>
+                            <label id="loadoutsEditLabel"><span class="hasTitle" data-title="Inflatons required">0</span><input type="text" id="loadoutsEdit" aria-label="Loadout upgrade sequence" autocomplete="off"></label>
+                            <p id="loadoutsList">Saved: <span></span><button type="button" id="loadoutsLoadCurrent" class="selectBtn greenText">Current</button>, <button type="button" id="loadoutsLoadDefault" class="selectBtn greenText hasTitle" data-title="Saved by shift clicking 'Save'">Default</button></p>
+                            <p>Hold Shift to load and refund without confirmation.</p>
+                        </article>
+                    </div>
+                    <h2 id="inflationHeading">Inflations</h2>
+                    <article id="inflation" aria-labelledby="inflationHeading">
+                        <section id="inflationTree1" class="researchesDiv" aria-labelledby="inflationTree1Heading">
+                            <h3 id="inflationTree1Heading">Inflatons</h3>
                             <label id="inflation1Tree1" class="stage1borderImage">
                                 <input type="image" src="Used_art/Time%20fast.png" alt="" draggable="false" aria-controls="inflationCost inflationEffect">
                                 <span>Missing</span>
@@ -942,7 +968,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="inflationTree2" class="researchesDiv" aria-label="Cosmons">
+                        <section id="inflationTree2" class="researchesDiv" aria-labelledby="inflationTree2Heading">
+                            <h3 id="inflationTree2Heading">Cosmons</h3>
                             <label id="inflation1Tree2" class="stage4borderImage">
                                 <input type="image" src="Used_art/Time.png" alt="" draggable="false" aria-controls="inflationCost inflationEffect">
                                 <span>Missing</span>
@@ -984,7 +1011,8 @@
                                 <span>Missing</span>
                             </label>
                         </section>
-                        <section id="inflationTree3" class="researchesDiv" aria-label="Tachyon">
+                        <section id="inflationTree3" class="researchesDiv" aria-labelledby="inflationTree3Heading">
+                            <h3 id="inflationTree3Heading">Tachyons</h3>
                             <label id="inflation1Tree3" class="redBorderImage">
                                 <input type="image" src="Used_art/Missing.png" alt="" draggable="false" aria-controls="inflationCost inflationEffect">
                                 <span>Missing</span>
@@ -1007,31 +1035,6 @@
                             </label>
                         </section>
                     </article>
-                    <div class="descriptionTextMain">
-                        <div>
-                            <button type="button" id="toggleHover2" class="toggleHover">Hover to create ON</button>
-                            <button type="button" id="inflationRefund" class="hollowButton">Refund</button>
-                            <button type="button" id="inflationLoadouts" class="hollowButton" aria-controls="loadoutsMain" aria-expanded="false">Loadouts <span class="downArrow"></span></button>
-                            <button type="button" id="toggleMax2" class="toggleMax">Max create ON</button>
-                        </div>
-                        <article id="loadoutsMain" class="darkvioletText" style="display: none;" aria-label="Loadouts menu">
-                            <div>
-                                <label style="white-space: nowrap;">Selected: <input type="text" id="loadoutsName" autocomplete="off"></label>
-                                <button type="button" id="loadoutsLoad" class="hollowButton">Load</button>
-                                <button type="button" id="loadoutsSave" class="hollowButton">Save</button>
-                                <button type="button" id="loadoutsMove" class="hollowButton">Move</button>
-                                <button type="button" id="loadoutsDelete" class="hollowButton">Delete</button>
-                            </div>
-                            <label id="loadoutsEditLabel"><span class="hasTitle" data-title="Inflatons required">0</span><input type="text" id="loadoutsEdit" autocomplete="off"></label>
-                            <p id="loadoutsList">Saved: <span></span><button type="button" id="loadoutsLoadCurrent" class="selectBtn greenText">Current</button>, <button type="button" id="loadoutsLoadDefault" class="selectBtn greenText hasTitle" data-title="Saved by shift clicking 'Save'">Default</button></p>
-                            <p class="center">(Can click shift to quick load and refund)</p>
-                        </article>
-                        <div id="inflationText" class="descriptionText darkvioletText">
-                            <h3>Type: <span id="inflationName" class="orchidText">Hover to see.</span></h3>
-                            <p>Effect: <span id="inflationEffect" class="orangeText">Hover to see.</span></p>
-                            <p>Requirement: <span id="inflationCost" class="redText">Resource.</span></p>
-                        </div>
-                    </div>
                 </section>
                 <section id="inflationSubtabMilestones" class="insideTab" style="display: none;" aria-label="Current tab">
                     <article id="inflationMilestones" role="none">
