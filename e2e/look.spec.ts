@@ -14,6 +14,41 @@ test('everything reads well on a phone', async ({ browser }) => {
   }));
 });
 
+test('the late-game footer keeps its controls and resources clear of the upgrade list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const save = decode(readFileSync(new URL('saves/vacuum.txt', import.meta.url), 'utf8'));
+  save.stage.active = 4;
+  save.researches[4][1] = 0;
+  save.collapse.mass = 1;
+  await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
+  await page.goto('/?noOffline');
+  await ready(page);
+
+  const footer = page.locator('#footer');
+  const resources = footer.locator('#globalStats');
+  await expect(resources).toBeVisible();
+  await expect(page.locator('#stageSelect')).toHaveCSS('position', 'static');
+  await expect(page.locator('#chamberUpgrades')).toBeVisible();
+
+  for (const width of [1280, 360, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(page.locator('html')).toHaveClass(width === 360 ? /\bphone\b/ : /^(?!.*\bphone\b)/);
+    await expect(resources).toBeVisible();
+    expect(await page.evaluate(() => {
+      const footer = document.getElementById('footer')!.getBoundingClientRect();
+      const items = [...document.querySelectorAll('#stageSelect button, #globalStats > div')];
+      return items.filter((item) => item.checkVisibility()).every((item) => {
+        const box = item.getBoundingClientRect();
+        return box.top >= footer.top && box.bottom <= footer.bottom;
+      });
+    })).toBe(true);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const tail = await page.locator('#timeInfo').boundingBox();
+  expect(tail!.y + tail!.height).toBeLessThan((await footer.boundingBox())!.y);
+});
+
 const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'building4Btn', 'building5Btn', 'building6Btn', 'verse0Btn', 'reset0Button', 'reset1Button', 'reset2Button', 'makeAllStructures', 'toggleAll'];
 async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
