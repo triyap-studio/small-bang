@@ -128,3 +128,27 @@ test('Inflation purchases, refunds and saved loadouts agree with the original', 
   expect(end.tree[0][1]).toBe(1);
   expect(end.cosmon[0].current).toBeLessThan(100);
 });
+
+test('Void entry, exit and reward previews agree with the original', async ({ page }) => {
+  const start = decode(prepared('vacuum'));
+  start.toggles.normal[7] = true;
+  start.progress.void[1] = 3;
+  const rewards: string[] = [];
+  const end = await same(page, encode(start), async (tab) => {
+    await press(tab, '#stageSubtabBtnAdvanced');
+    await tab.locator('#challenge1').dispatchEvent('mouseenter');
+    await expect(tab.locator('#voidReward2')).toBeVisible();
+    await tab.locator('#voidReward2').dispatchEvent('mouseenter');
+    rewards.push(await tab.locator('#challengeRewardsMultiline').innerText());
+    await press(tab, '#challenge1');
+    expect((await saved(tab)).challenges.active).toBe(0);
+    await expect(tab.locator('#challengeTimeLimit')).toContainText('Remaining time');
+
+    await press(tab, '#challenge1');
+    await expect(tab.locator('#alertConfirm')).toBeVisible();
+    await accept(tab);
+  });
+  expect(rewards[0]).toContain('Reward:');
+  expect(rewards[1]).toBe(rewards[0]);
+  expect(end.challenges.active).toBeNull();
+});

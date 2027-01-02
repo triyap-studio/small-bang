@@ -1337,9 +1337,9 @@ try { //Start everything
 
     getId('exitFooter').addEventListener('click', () => enterExitChallengeUser(null));
     for (let i = 0; i < global.challengesInfo.length; i++) {
-        const image = getId(`challenge${i + 1}`);
-        if (!MD) { image.addEventListener('mouseenter', () => hoverChallenge(i)); }
-        image.addEventListener('click', () => { global.lastChallenge[0] === i ? enterExitChallengeUser(i) : hoverChallenge(i); });
+        const button = getId(`challenge${i + 1}`);
+        if (!MD) { button.addEventListener('mouseenter', () => hoverChallenge(i)); }
+        button.addEventListener('click', () => { global.lastChallenge[0] === i ? enterExitChallengeUser(i) : hoverChallenge(i); });
     }
     getId('challengeName').addEventListener('click', () => {
         if (global.lastChallenge[0] === 0) {
@@ -1373,6 +1373,7 @@ try { //Start everything
             getChallengeRewards();
         };
         image.addEventListener('mouseenter', clickFunc);
+        image.addEventListener('click', clickFunc);
         if (PC || SR) {
             image.addEventListener('focus', () => {
                 if (!global.hotkeys.tab) { return; }

@@ -96,6 +96,13 @@ async function look(page: Page, name: string): Promise<void> {
       problems.push(...(await unreadable(page)).map((problem) => `inflation milestones: ${problem}`));
     }
   }
+  if (name === 'vacuum') {
+    await press(page, '#stageTabBtn', '#stageSubtabBtnAdvanced');
+    await expect(page.locator('#challenge2')).toHaveText('Vacuum information');
+    await page.locator('#challenge1').hover();
+    await expect(page.locator('#challengeRewards')).toBeVisible();
+    problems.push(...(await unreadable(page)).map((problem) => `challenges: ${problem}`));
+  }
   expect([...new Set(problems)]).toEqual([]);
   if (name !== 'vacuum') await upgrades(page, name);
 }

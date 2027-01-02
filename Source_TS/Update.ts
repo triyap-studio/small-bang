@@ -1524,7 +1524,7 @@ export const visualProgressUnlocks = () => {
     getId('universeTimeReal').style.display = highest >= 19 ? '' : 'none';
     getId('globalSpeed').style.display = highest >= 19 ? '' : 'none';
     getId('challenge1').style.display = highest >= 17 ? '' : 'none';
-    (getId('challenge2') as HTMLInputElement).alt = highest >= 22 ? global.challengesInfo[1].name : 'Vacuum information';
+    getQuery('#challenge2 > span').textContent = highest >= 22 ? global.challengesInfo[1].name : 'Vacuum information';
     (getId('voidRewardsHead') as HTMLButtonElement).disabled = highest < 20;
     getId('vacuumInfo').style.marginTop = highest >= 22 ? '' : '0';
     getId('vacuumInfoGain').style.display = highest >= 19 ? '' : 'none';
@@ -1866,6 +1866,9 @@ export const getUpgradeDescription = (type: 'upgrades' | 'researches' | 'researc
 
 export const getChallengeDescription = () => {
     const index = global.lastChallenge[0];
+    for (let i = 0; i < global.challengesInfo.length; i++) {
+        getId(`challenge${i + 1}`).ariaCurrent = `${i === index}`;
+    }
     const info = global.challengesInfo[index];
     const nameID = getId('challengeName');
     nameID.textContent = index === 0 && global.april.ultravoid !== null ? 'Ultravoid' : index === 1 && global.april.quantum ? 'Quantum Vacuum' : info.name;
@@ -1904,6 +1907,9 @@ export const getChallengeRewards = () => {
         const info = global.challengesInfo[0];
 
         const stage = global.lastChallenge[1];
+        for (let s = 1; s <= 5; s++) {
+            getId(`voidReward${s}`).ariaPressed = `${s === stage}`;
+        }
         const supervoid = global.sessionToggles[0];
         const rewardText = info.rewardText[supervoid ? 1 : 0][stage];
         const current = player.challenges[supervoid ? 'supervoidMax' : 'void'][stage];
@@ -1927,7 +1933,7 @@ export const getChallengeRewards = () => {
                 }
             }
 
-            text += `<div><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>${needText}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
+            text += `<div data-completed="${unlocked}"><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>${needText}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
             <p><span class="${unlocked ? 'greenText' : 'redText'}">Reward: </span>${best > i ? rewardText[i] : 'Effect is not yet known'}</p></div>`;
         }
     } else if (global.lastChallenge[0] === 1) {
@@ -1946,7 +1952,7 @@ export const getChallengeRewards = () => {
                 }
             }
 
-            text += `<div><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>${needText[i]}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
+            text += `<div data-completed="${unlocked}"><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>${needText[i]}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
             <p><span class="${unlocked ? 'greenText' : 'redText'}">Reward: </span>${current > i ? rewardText[i] : 'Effect is not yet known'}</p></div>`;
         }
     } else {
@@ -1961,7 +1967,7 @@ export const getChallengeRewards = () => {
                 failText = 'Too many Universes';
             }
 
-            text += `<div><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>Complete with ${format(i)} self-made Universes${i === 0 ? ' (WIP)' : ''}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
+            text += `<div data-completed="${unlocked}"><p><span class="${unlocked ? 'greenText' : 'redText'}">→ </span>Complete with ${format(i)} self-made Universes${i === 0 ? ' (WIP)' : ''}${failText !== undefined ? ` <span class="redText">(${failText})</span>` : !unlocked && globalSave.SRSettings[0] ? ' (Not completed)' : ''}</p>
             <p><span class="${unlocked ? 'greenText' : 'redText'}">Reward: </span>${unlocked ? info.rewardText[i] : 'Effect is not yet known'}</p></div>`;
         }
     }

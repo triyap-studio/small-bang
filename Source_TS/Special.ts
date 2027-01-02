@@ -956,9 +956,9 @@ export const enableLightness = (firstLoad = false) => {
     for (let i = 0; i < darknessInfo.rewardText.length; i++) {
         darknessInfo.rewardText[i] = darknessInfo.rewardText[i].replace(Dark, Light);
     }
-    const challengeImage = getId('challenge3') as HTMLInputElement;
+    const challengeImage = getQuery('#challenge3 > img') as HTMLImageElement;
     challengeImage.src = `Used_art/${folder}Darkness.png`;
-    challengeImage.alt = darknessInfo.name;
+    getQuery('#challenge3 > span').textContent = darknessInfo.name;
     getQuery('#darknessTier > span').textContent = darknessInfo.name;
     global.strangenessInfo[6].name[3] = darknessInfo.name;
     (getId('strange4Stage6') as HTMLInputElement).alt = darknessInfo.name;
