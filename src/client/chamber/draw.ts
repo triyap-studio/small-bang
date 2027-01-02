@@ -1,10 +1,11 @@
-import { along, bodies, NARROW, scale, SWEEP_LASTS, SWELL_LASTS, type Point, type Reading, type Size, type Track, type World } from './world.ts';
+import { along, beneath, bodies, NARROW, scale, SWEEP_LASTS, SWELL_LASTS, type Point, type Reading, type Size, type Track, type World } from './world.ts';
 
 type Screen = CanvasRenderingContext2D;
 const INK = '#070b12';
 const BONE = '#e9e4d4';
 const AMBER = '#ffb347';
 const PALE = '#7fd6e8';
+const PREON = '#b9a2ff';
 const QUARKS = ['#ff8272', '#8fd694', '#5fa8ff'];
 const CIRCLE = Math.PI * 2;
 /** Where quarks fly to: the counter. */
@@ -111,6 +112,44 @@ function drawBodies(on: Screen, world: World, made: number[], size: Size, alpha:
   };
   for (let i = 0; i < atoms; i++) body('atom', i, (x, y, grown, time) => drawAtom(on, x, y, (0.78 + i % 3 * 0.12) * unit * grown, time, orbits, alpha));
   for (let i = 0; i < molecules; i++) body('molecule', i, (x, y, grown, time) => drawMolecule(on, x, y, (shape ? 0.82 : 1.05) * unit * grown, time, shape, world.calm, alpha));
+}
+
+/** Where Quarks are by three, away from atoms and molecules. */
+const TRIOS: Point[] = [[0.15, 0.66], [0.37, 0.74], [0.6, 0.53], [0.8, 0.63], [0.47, 0.94], [0.92, 0.9], [0.2, 0.94], [0.7, 0.93], [0.95, 0.68], [0.05, 0.5]];
+/** True vacuum: a mist of Preons, some on their way to the counter, and Quarks that nothing holds yet. */
+function drawBeneath(on: Screen, world: World, under: number[], held: boolean, { width, height }: Size, alpha: number): void {
+  const { preons, trios } = beneath(under, width < NARROW);
+  const time = world.calm ? 0 : world.time;
+  const unit = scale({ width, height });
+  for (let i = world.slow ? 1 : 0; i < preons; i += world.slow ? 2 : 1) {
+    const x = ((i * 0.618 + 0.13) % 1) * width + Math.sin(time * 0.23 + i * 1.7) * 14;
+    const y = (0.2 + 0.78 * (i * 0.7549 % 1)) * height + Math.cos(time * 0.19 + i * 2.3) * 11;
+    on.globalAlpha = alpha * (0.5 + 0.28 * Math.sin(time * 1.1 + i * 2.9));
+    dot(on, x, y, (1.3 + i % 3 * 0.5) * (0.5 + unit / 2), PREON);
+    // One in five goes up to the Mass they make, and comes back from where it was.
+    if (world.calm || i % 5 || under[0] === 0) continue;
+    const way = (time * 0.28 + i * 0.382) % 1;
+    on.globalAlpha = alpha * Math.sin(way * Math.PI) * 0.85;
+    dot(on, x + (COUNTER[0] - x) * way ** 2, y + (COUNTER[1] - y) * way ** 2, 1.9 * unit + 0.3, held ? AMBER : PREON);
+  }
+  for (let i = 0; i < trios; i++) {
+    const age = world.time - (world.swelled.get(`quark${i}`) ?? -Infinity);
+    const grown = world.calm || age > 0.7 ? 1 : 1 + Math.sin(age / 0.7 * Math.PI) * 0.6;
+    const [x, y] = [TRIOS[i]![0] * width + Math.sin(time * 0.27 + i * 2.1) * 9, TRIOS[i]![1] * height + Math.cos(time * 0.33 + i * 1.3) * 7];
+    const places = QUARKS.map((_, j): Point => {
+      const angle = time * (i % 2 ? 0.9 : -0.9) + i + j * 2.09;
+      return [x + Math.cos(angle) * 9 * unit * grown, y + Math.sin(angle) * 9 * unit * grown];
+    });
+    on.globalAlpha = alpha * 0.3;
+    on.strokeStyle = BONE;
+    on.lineWidth = 1;
+    on.beginPath();
+    line(on, [...places, places[0]!]);
+    on.stroke();
+    on.globalAlpha = alpha * 0.9;
+    places.forEach(([X, Y], j) => dot(on, X, Y, 2.7 * unit * grown, QUARKS[j]!));
+  }
+  on.globalAlpha = 1;
 }
 
 /** What the game starts with: three quarks, and an empty chamber. */
@@ -223,8 +262,8 @@ function drawBolt(on: Screen, world: World): void {
   on.globalAlpha = 1;
 }
 
-/** `seconds` since the last picture. */
-export function draw(screen: Screen, trails: Screen, world: World, now: Reading, size: Size, seconds: number): void {
+/** `seconds` since the last picture. `held`: Preons make as much as they can. */
+export function draw(screen: Screen, trails: Screen, world: World, now: Reading, size: Size, seconds: number, held = false): void {
   const unit = scale(size);
   screen.globalAlpha = 1;
   screen.fillStyle = INK;
@@ -243,12 +282,18 @@ export function draw(screen: Screen, trails: Screen, world: World, now: Reading,
   for (const quark of world.quarks) {
     const opened = 14 * Math.min(1, quark.done * 3);
     const [x, y] = [quark.x + Math.cos(quark.angle) * opened, quark.y + Math.sin(quark.angle) * opened];
+    // In true vacuum the counter is Mass, and only Preons make it.
+    const [toX, toY] = now.under ? [x + Math.cos(quark.angle) * 70 * unit, y + Math.sin(quark.angle) * 70 * unit] : COUNTER;
     screen.globalAlpha = (1 - quark.done ** 3) * 0.9;
-    dot(screen, x + (COUNTER[0] - x) * quark.done ** 2, y + (COUNTER[1] - y) * quark.done ** 2, 2 * unit + 0.4, QUARKS[quark.kind]!);
+    dot(screen, x + (toX - x) * quark.done ** 2, y + (toY - y) * quark.done ** 2, 2 * unit + 0.4, QUARKS[quark.kind]!);
   }
   screen.globalAlpha = 1;
-  if (now.made[0] === 0 && now.have[0] === 0 && !world.bolt) drawStart(screen, world, size);
-  if (world.gone) drawBodies(screen, world, world.gone.made, size, Math.max(0, 1 - world.gone.age / (SWEEP_LASTS * 0.8)));
+  if (!now.under && now.made[0] === 0 && now.have[0] === 0 && !world.bolt) drawStart(screen, world, size);
+  if (world.gone) {
+    const left = Math.max(0, 1 - world.gone.age / (SWEEP_LASTS * 0.8));
+    if (world.gone.under) drawBeneath(screen, world, world.gone.under, held, size, left);
+    drawBodies(screen, world, world.gone.made, size, left);
+  } else if (now.under && !world.bolt) drawBeneath(screen, world, now.under, held, size, 1);
   if (!world.bolt) drawBodies(screen, world, now.made, size, 1);
   drawBolt(screen, world);
 }

@@ -6,6 +6,8 @@ import type { Affects } from './upgrades.ts';
 export interface Reading {
   made: number[];
   have: number[];
+  /** Preons and Quarks made, in true vacuum only. */
+  under?: number[];
   energy: number;
   /** Energy of the next goal. */
   next: number;
@@ -52,6 +54,14 @@ export function bodies(made: number[], narrow: boolean): { atoms: number; molecu
   };
 }
 
+/** Grains of Preons, and Quarks by three. In true vacuum there is always something. */
+export function beneath(under: number[], narrow: boolean): { preons: number; trios: number } {
+  return {
+    preons: Math.min(narrow ? 36 : 80, 12 + Math.ceil(size10(under[0]!) * 17)),
+    trios: Math.min(narrow ? 6 : 10, Math.ceil(size10(under[1]!) * 3)),
+  };
+}
+
 /** From 0 to 1. */
 export function charge({ energy, next, discharge }: Reading): number {
   if (!discharge) return 0;
@@ -61,8 +71,9 @@ export function charge({ energy, next, discharge }: Reading): number {
 export type Change = 'none' | 'made' | 'sweep';
 export function change(before: Reading | null, now: Reading): Change {
   if (!before) return 'none';
-  if (now.made.some((made, i) => made < before.made[i]!)) return 'sweep';
-  return now.made.some((made, i) => made > before.made[i]!) ? 'made' : 'none';
+  const [old, all] = [before, now].map(({ made, under = [] }) => [...made, ...under]) as [number[], number[]];
+  if (all.some((made, i) => made < old[i]!)) return 'sweep';
+  return all.some((made, i) => made > old[i]!) ? 'made' : 'none';
 }
 
 /** Where a track is when `done`, from its rim to its centre. */
@@ -104,7 +115,7 @@ export class World {
   missed = false;
   readonly fading = new Fading();
   /** What the last great change took away, still fading. */
-  gone: { made: number[]; age: number } | null = null;
+  gone: { made: number[]; under?: number[]; age: number } | null = null;
   /** When each body last swelled, in the world's time: `atom0`, `molecule2`… */
   readonly swelled = new Map<string, number>();
   #random: () => number;
@@ -139,7 +150,7 @@ export class World {
     this.time += seconds;
 
     const what = change(before, now);
-    if (told || what === 'sweep') this.#reset(told, before?.made ?? now.made, size);
+    if (told || what === 'sweep') this.#reset(told, before ?? now, size);
     else if (what === 'made') this.#made(before!, now, size);
 
     if (boosted && !this.bolt) this.#boost(boosted, now, size);
@@ -165,10 +176,10 @@ export class World {
     return [x * width + Math.sin(this.time * 0.31 + own * 2) * 7 * drift, y * height + Math.cos(this.time * 0.37 + own * 3) * 6 * drift];
   }
 
-  #reset(told: boolean, made: number[], size: Size): void {
+  #reset(told: boolean, { made, under }: Reading, size: Size): void {
     if (this.time - this.#great < APART) return;
     this.#great = this.time;
-    this.gone = { made, age: 0 };
+    this.gone = { made, under, age: 0 };
     this.tracks = [];
     this.swelled.clear();
     if (told) this.bolt = this.#strike(size);
@@ -178,6 +189,10 @@ export class World {
   #made(before: Reading, now: Reading, size: Size): void {
     const { atoms, molecules } = bodies(now.made, size.width < NARROW);
     if (now.made[0]! > before.made[0]!) for (let i = 0; i < 2; i++) this.#fly(size, null, true);
+    if (now.under && before.under && now.under[1]! > before.under[1]!) {
+      const { trios } = beneath(now.under, size.width < NARROW);
+      this.swelled.set(`quark${(Math.min(now.under[1]!, Number.MAX_SAFE_INTEGER) - 1) % trios}`, this.time);
+    }
     for (const [kind, which, shown] of [['atom', 1, atoms], ['molecule', 2, molecules]] as const) {
       if (now.made[which]! <= before.made[which]!) continue;
       const made = Math.min(now.made[which]!, Number.MAX_SAFE_INTEGER);

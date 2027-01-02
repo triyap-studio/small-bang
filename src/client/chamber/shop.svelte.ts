@@ -1,13 +1,14 @@
 import { checkUpgrade } from '../../../Source_TS/Check.ts';
 import Overlimit from '../../../Source_TS/Limit.ts';
 import { global, player } from '../../../Source_TS/Player.ts';
-import { buyUpgrades, calculateBuildingsCost, calculateEffects } from '../../../Source_TS/Stage.ts';
+import { buyUpgrades, calculateBuildingsCost, calculateEffects, logAny } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { darkHint, darkLines, darkTitles } from './darkUpgrades.ts';
 import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
 import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
 import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Pair, type Titles } from './upgrades.ts';
+import { vacuumHint, vacuumLines, vacuumTitles } from './vacuumUpgrades.ts';
 import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
@@ -30,8 +31,8 @@ type Stage = Seen['stage'];
 function twice(amount: Overlimit, by: number, padding: boolean): [string, string] {
   return [format(amount, { padding }), format(new Overlimit(amount).multiply(by), { padding })];
 }
-const making = (structure: number): [string, string] =>
-  twice(new Overlimit(global.buildingsInfo.producing[1]![structure]!).multiply(global.inflationInfo.globalSpeed), 4, true);
+const producing = (structure: number): Overlimit => new Overlimit(global.buildingsInfo.producing[1]![structure]!).multiply(global.inflationInfo.globalSpeed);
+const making = (structure: number): [string, string] => twice(producing(structure), 4, true);
 
 function items(stage: Stage): Item[] {
   const upgrades = global.upgradesInfo[stage]!;
@@ -56,6 +57,7 @@ const auto = (stage: Stage): string | null => player.ASR[stage]! < global.ASRInf
 const isMax = (): boolean => player.toggles.max[0] !== global.hotkeys.shift;
 
 function readMicroworld(): Seen {
+  if (player.inflation.vacuum) return readVacuum();
   const { energy } = player.discharge;
   const facts = {
     energy,
@@ -75,8 +77,47 @@ function readMicroworld(): Seen {
   return { stage: 1, money: energy, has: format(energy), currency: 'Energy', hint: hint(facts), titles: TITLES, lines: lines(facts) };
 }
 
+/** For sale in Microworld only. Its price skips what Strangeness already gives, as `buyUpgrades` counts it. */
+function elementAutomatization(): Item {
+  const { name, costRange, max } = global.researchesAutoInfo;
+  const level = player.researchesAuto[1]!;
+  const at = Math.max(level - (player.strangeness[4]![6]! >= 1 ? 1 : 0), 0);
+  return { kind: 'researchesAuto', index: 1, name: name[1]!, level, max: max[1]!, cost: costRange[1]![at] ?? 0, scaling: 0, open: checkUpgrade(1, 1, 'researchesAuto') };
+}
+/** Microworld in true vacuum: it starts from Preons, and opens the other stages. */
+function readVacuum(): Seen {
+  const { energy } = player.discharge;
+  const { rank } = player.accretion;
+  const { total } = global.dischargeInfo;
+  const price = (structure: number, by: number): [string, string] => twice(calculateBuildingsCost(structure, 1), 1 / by, false);
+  const facts = {
+    energy, rank,
+    // As `buyUpgrades` decides it.
+    free: (player.challenges.supervoid[3]! >= 5 || rank >= 6) && player.strangeness[1]![9]! >= 1,
+    max: isMax(),
+    superposition: player.upgrades[1]![5] === 1,
+    accretion: player.researchesExtra[1]![2]!,
+    fission: player.strangeness[5]![10]! >= 1,
+    items: [...items(1), elementAutomatization()],
+    numbers: {
+      particles: twice(producing(3), 8, true),
+      atoms: twice(producing(4), 6, true),
+      molecules: making(5),
+      particle: price(3, 16), electrons: price(4, 8), strong: price(4, 16),
+      deuterium: format(calculateEffects.S1Upgrade7()),
+      tritium: format(calculateEffects.S1Research2()),
+      formula: grown(1, 'researchesExtra', 1, (level) => logAny(2, calculateEffects.S1Extra1(level))),
+      preons: grown(1, 'researchesExtra', 3, (level) => calculateEffects.effectiveEnergy() ** calculateEffects.S1Extra3(level)),
+      impulse: format(calculateEffects.S1Extra4() ** total, { padding: true }),
+      decay: grown(1, 'researchesExtra', 5, (level) => calculateEffects.S1Extra4(level) ** total),
+      auto: auto(1),
+    },
+  };
+  return { stage: 1, money: energy, has: format(energy), currency: 'Energy', hint: vacuumHint(facts), titles: vacuumTitles, lines: vacuumLines(facts) };
+}
+
 /** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */
-function grown(stage: 2 | 3 | 4 | 6, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
+function grown(stage: 1 | 2 | 3 | 4 | 6, kind: 'researches' | 'researchesExtra', index: number, boost: (level: number) => number, { counts = player[kind][stage]![index]!, padding = true } = {}): [string, string | null] {
   const level = player[kind][stage]![index]!;
   const write = (at: number): string => format(boost(at), { padding });
   return [write(counts), level < global[`${kind}Info`][stage]!.max[index]! ? write(level + 1) : null];
