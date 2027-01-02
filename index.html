@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="Style_PhoneMini.css" media="screen and (max-width: 394px)" id="miniPhoneStyle">
         <link rel="stylesheet" href="theme.css">
         <link rel="stylesheet" href="research.css">
+        <link rel="stylesheet" href="challenges.css">
         <link rel="stylesheet" href="chamber.css">
         <link rel="stylesheet" href="phone.css">
         <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -291,16 +292,17 @@
                 </section>
                 <section id="stageSubtabAdvanced" class="insideTab" style="display: none;" aria-label="Current tab">
                     <div id="challengesMain">
-                        <article aria-label="Challenges">
-                            <input type="image" src="Used_art/Void.png" alt="Void" draggable="false" id="challenge1" aria-controls="challengeMultiline challengeTimeLimit">
-                            <input type="image" src="Used_art/False%20vacuum.png" alt="Vacuum information" draggable="false" id="challenge2" aria-controls="challengeMultiline challengeTimeLimit vacuumInfo">
-                            <input type="image" src="Used_art/Darkness.png" alt="Darkness" draggable="false" id="challenge3" aria-controls="challengeMultiline challengeTimeLimit">
-                        </article>
-                        <div>
-                            <section>
+                        <h2 id="challengesHeading">Challenges</h2>
+                        <div class="challenge-picker" role="group" aria-labelledby="challengesHeading">
+                            <button type="button" id="challenge1" aria-controls="challengeMultiline challengeTimeLimit"><img src="Used_art/Void.png" alt="" draggable="false"><span>Void</span></button>
+                            <button type="button" id="challenge2" aria-controls="challengeMultiline challengeTimeLimit vacuumInfo"><img src="Used_art/False%20vacuum.png" alt="" draggable="false"><span>Vacuum information</span></button>
+                            <button type="button" id="challenge3" aria-controls="challengeMultiline challengeTimeLimit"><img src="Used_art/Darkness.png" alt="" draggable="false"><span>Darkness</span></button>
+                        </div>
+                        <div class="challenge-panels">
+                            <section class="challenge-brief">
                                 <h3 class="bigWord"><button type="button" id="challengeName" class="selectBtn" disabled>Missing</button><span id="challengeActive" class="greenText" style="display: none;">, active</span></h3>
-                                <div id="challengeMultiline"></div>
                                 <p id="challengeTimeLimit" class="blueText"><span>Time limit</span> is <span class="cyanText">1 eons</span></p>
+                                <div id="challengeMultiline"></div>
                                 <article id="vacuumInfo">
                                     <h3 class="darkorchidText bigWord">Vacuum information</h3>
                                     <p class="orchidText">Vacuum state: <span id="vacuumInfoState">false</span> | Resets: <span id="vacuumInfoResets" class="darkorchidText">0</span></p>
@@ -309,7 +311,7 @@
                                 </article>
                             </section>
                             <article id="challengeRewards" aria-labelledby="voidRewardsHead stabilityRewardsHead darknessTier">
-                                <button type="button" id="voidRewardsHead" class="selectBtn darkvioletText bigWord" style="display: none;">Void rewards:</button>
+                                <button type="button" id="voidRewardsHead" aria-controls="challengeRewardsMultiline" class="selectBtn darkvioletText bigWord" style="display: none;">Void rewards:</button>
                                 <div id="voidRewards" style="display: none;">
                                     <button type="button" id="voidReward1" class="hollowButton stage1borderButton cyanText" aria-controls="challengeRewardsMultiline">Microworld</button>
                                     <button type="button" id="voidReward2" class="hollowButton stage2borderButton blueText" aria-controls="challengeRewardsMultiline">Submerged</button>
@@ -319,16 +321,17 @@
                                 </div>
                                 <h3 id="stabilityRewardsHead" class="darkorchidText bigWord" style="display: none;">Completions rewards:</h3>
                                 <div id="darknessTierMain" class="bigWord" style="display: none;">
-                                    <button type="button" id="darknessTierMinus" class="hollowButton">-</button>
+                                    <button type="button" id="darknessTierMinus" class="hollowButton" aria-label="Lower tier">-</button>
                                     <h3 id="darknessTier" class="grayText"><span class="aprilLightness">Darkness</span> tier: <span class="whiteText">1</span>/<span class="whiteText">1</span></h3>
-                                    <button type="button" id="darknessTierPlus" class="hollowButton">+</button>
+                                    <button type="button" id="darknessTierPlus" class="hollowButton" aria-label="Raise tier">+</button>
                                 </div>
                                 <div id="challengeRewardsMultiline" class="whiteText"></div>
                             </article>
                         </div>
                     </div>
-                    <div class="togglesDiv">
-                        <p><label class="whiteText">Require confirmation to exit current Challenge <button type="button" id="toggleNormal7" class="toggleNormal">ON</button></label><span id="autoChallengeExit"> | <label class="whiteText">Automatically exit after running out of time <button type="button" id="toggleNormal3" class="toggleNormal">ON</button></label></span></p>
+                    <div class="challenge-settings">
+                        <label class="whiteText">Require confirmation to exit current Challenge <button type="button" id="toggleNormal7" class="toggleNormal">ON</button></label>
+                        <label id="autoChallengeExit" class="whiteText">Automatically exit after running out of time <button type="button" id="toggleNormal3" class="toggleNormal">ON</button></label>
                     </div>
                 </section>
             </section>

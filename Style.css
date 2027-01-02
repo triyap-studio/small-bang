@@ -652,30 +652,6 @@ input:-webkit-autofill { /* Chrome related pain */
     row-gap: 0.1em;
 }
 
-#challengesMain {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    row-gap: 0.6em;
-}
-
-#challengesMain input {
-    width: 48px;
-    height: 48px;
-    border-radius: 0;
-}
-
-#challengesMain > article {
-    display: flex;
-    gap: 0.44em;
-}
-
-#challengesMain > div {
-    display: flex;
-    text-align: center;
-    gap: 0.6em;
-}
-
 #challengeMultiline p { white-space: pre-line; }
 #challengeMultiline > article, #vacuumInfo { margin-top: 1.2em; }
 

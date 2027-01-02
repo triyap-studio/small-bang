@@ -1,0 +1,99 @@
+#challengesMain, .challenge-settings {
+  width: min(76rem, calc(100% - 1.5rem));
+}
+
+#challengesMain {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+#challengesHeading {
+  color: var(--darkorchid-text);
+  font-size: 1.65em;
+}
+
+.challenge-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.challenge-picker button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0.6em;
+  border: 1px solid var(--window-border);
+  background: var(--window-color);
+  color: var(--white-text);
+  text-align: start;
+}
+
+.challenge-picker button:hover { background: var(--button-hover); }
+.challenge-picker button[aria-current="true"] { border-color: var(--tab-inflation); }
+.challenge-picker img { width: 32px; height: 32px; border-radius: 0.3em; }
+
+#challengesMain > .challenge-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  text-align: start;
+}
+
+.challenge-brief, #challengeRewards {
+  display: grid;
+  justify-items: start;
+  gap: 0.6em;
+  min-width: 0;
+  padding: 0.75em;
+  border: 1px solid var(--window-border);
+  border-radius: 0.65em;
+  background: var(--window-color);
+  overflow-wrap: anywhere;
+}
+
+#challengeTimeLimit {
+  padding: 0.3em 0.5em;
+  border-radius: 0.35em;
+  background: var(--background-color);
+}
+
+#challengeMultiline > article { margin-top: 0.7em; }
+#challengeMultiline article > div { gap: 0.4em; }
+#vacuumInfo { margin-top: 0.25em; }
+#vacuumInfo p + p { margin-top: 0.3em; }
+
+#voidRewards {
+  justify-content: flex-start;
+  margin-bottom: 0;
+}
+
+#voidRewards button[aria-pressed="true"] { background: var(--button-hover); }
+#voidRewardsHead { text-align: start; }
+
+#challengeRewardsMultiline {
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  gap: 0.45em;
+}
+
+#challengeRewardsMultiline > p { text-align: start; }
+#challengeRewardsMultiline > div {
+  padding: 0.4em 0.6em;
+  border-inline-start: 2px solid var(--window-border);
+  border-radius: 0.3em;
+  background: var(--background-color);
+}
+#challengeRewardsMultiline > [data-completed="true"] { border-inline-start-color: var(--green-text); }
+
+.challenge-settings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.45em 1em;
+  text-align: start;
+}
