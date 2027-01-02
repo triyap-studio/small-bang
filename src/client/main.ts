@@ -58,6 +58,7 @@ async function start(): Promise<void> {
   // When it cannot start, the original says why and offers the save as a file: nothing of ours may run then.
   await import('../../Source_TS/Main.ts');
   playing = true;
+  (await import('./lib/phone.ts')).keepBarTidy();
 
   const settings = document.getElementById('settingsSubtabSettings')!;
   mount(Account, { target: settings, anchor: settings.firstElementChild!, props: { cloud, slot: bridge.slot } });

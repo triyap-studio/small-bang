@@ -19,3 +19,7 @@ No change may alter the game: `e2e/exact.spec.ts` compares it with the original.
   the screen was refreshed, for the animated chamber of Microworld.
 - `Source_TS/Bridge.ts` and `Source_TS/Hotkeys.ts` (`changeTab`): the tab keys skip the Upgrade tab in Microworld, where its content is beside the chamber.
 - Removed: `package-lock.json` and the original's GitHub workflows, replaced by ours.
+
+## 2027-01-02
+
+- `index.html`: one more stylesheet, `public/phone.css`, for the bar at the bottom of narrow screens.

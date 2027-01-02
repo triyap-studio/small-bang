@@ -42,7 +42,8 @@ html.chamber #resets > #reset0Main {
   border-radius: 10px;
 }
 html.chamber .gauge { align-self: stretch; align-items: center; column-gap: 10px; }
-html.chamber .gauge p { position: static; width: auto; padding: 0; border: 0; background: none; text-align: left; line-height: 1.25; }
+/* Also where the original's touch mode makes every paragraph here a window. */
+html.chamber #reset0Main .gauge p { position: static; width: auto; padding: 0; border: 0; background: none; text-align: left; line-height: 1.25; }
 html.chamber .gauge b { display: block; font-weight: 700; }
 html.chamber .gauge p > span { color: #98a2b0; font-size: 0.86rem; }
 .gauge svg { width: 38px; flex: none; }
