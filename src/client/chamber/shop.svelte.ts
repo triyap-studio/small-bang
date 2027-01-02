@@ -24,6 +24,8 @@ interface Seen {
   hint: string;
   titles: Titles;
   lines: Line[];
+  /** Particles, atoms and molecules come after Preons and Quarks. */
+  later?: boolean;
 }
 type Stage = Seen['stage'];
 
@@ -113,7 +115,7 @@ function readVacuum(): Seen {
       auto: auto(1),
     },
   };
-  return { stage: 1, money: energy, has: format(energy), currency: 'Energy', hint: vacuumHint(facts), titles: vacuumTitles, lines: vacuumLines(facts) };
+  return { stage: 1, money: energy, has: format(energy), currency: 'Energy', hint: vacuumHint(facts), titles: vacuumTitles, lines: vacuumLines(facts), later: true };
 }
 
 /** A boost now, and with one more level if there is one. `counts`: the level that works now, which a Vaporization can lower for a while. */

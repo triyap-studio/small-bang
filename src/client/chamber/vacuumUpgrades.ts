@@ -57,7 +57,7 @@ const words = (accretion: number, automatic: number): Record<string, Words<Vacuu
   researches5: says('discharge', 'Discharge goals speed up Tritium', undefined, { after: 'upgrades8' }),
   researchesExtra0: says('atom', 'Atoms cost 16× less', ({ strong }) => price(strong)),
   researchesExtra2: says('all', accretion >= 2 ? 'Opens Accretion and Submerged' : accretion === 1 ? 'Opens Submerged' : 'Opens Accretion', () => 'Its structures give Energy too'),
-  researchesExtra3: says('all', 'Energy you keep boosts Preons, and their limit', ({ preons }) => grows('Preons', preons)),
+  researchesExtra3: says('preon', 'Energy you keep boosts Preons, and their limit', ({ preons }) => grows('Preons', preons)),
   researchesExtra1: says('molecule', 'A better formula for Tritium', ({ formula }) => grows('Molecules', formula), { after: 'upgrades8' }),
   researchesExtra4: says('discharge', 'Discharge goals boost Stars', ({ impulse }) => `Stars ×${impulse}`),
   researchesExtra5: says('discharge', 'Impulse boosts Stars more', ({ decay }) => grows('Stars', decay), { after: 'researchesExtra4' }),
