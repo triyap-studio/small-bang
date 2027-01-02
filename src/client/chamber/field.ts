@@ -23,7 +23,9 @@ function read(): DeepReading {
 }
 
 /** Merge only brings Galaxies together, as the player chose. Otherwise it changes the Vacuum. */
-const keepsVacuum = (): boolean => global.sessionToggles[2]! && player.tree[0][4]! >= 1 && player.tree[1][9]! >= 1 && player.challenges.active !== 1;
+const keepsVacuum = (): boolean => player.inflation.vacuum
+  ? !(global.sessionToggles[2]! && player.challenges.stability >= 4 && player.challenges.active === null)
+  : global.sessionToggles[2]! && player.tree[0][4]! >= 1 && player.tree[1][9]! >= 1 && player.challenges.active !== 1;
 
 /** Intergalactic: clouds, swarms and spirals among the stars of Interstellar. */
 export function openField(screen: CanvasRenderingContext2D, space: CanvasRenderingContext2D, section: HTMLElement): Scene {
@@ -60,7 +62,8 @@ export function openField(screen: CanvasRenderingContext2D, space: CanvasRenderi
       const text = format(dust, { padding: true });
       if (perSecond!.textContent !== text) perSecond!.textContent = text;
       gaining.hidden = !dust.moreThan(0);
-      const needed = calculateEffects.mergeRequirement();
+      // True vacuum asks for none to go back.
+      const needed = player.inflation.vacuum ? 0 : calculateEffects.mergeRequirement();
       const keeps = keepsVacuum();
       const galaxies = player.buildings[5][3].true;
       after.hidden = !keeps;

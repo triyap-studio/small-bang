@@ -113,6 +113,7 @@ html.deep :is(#building2, #building3) .hasTitle { font-size: 0; }
 html.deep :is(#building2, #building3) .hasTitle > span:first-child { display: none; }
 html.deep :is(#building2, #building3) .hasTitle > span { font-size: 0.86rem; }
 html.deep :is(#building2, #building3) .hasTitle > span::before { content: "Blue hypergiants ×"; color: #98a2b0; }
+html.vacuum.deep #building2 .hasTitle > span::before { content: "Quasi-stars ×"; }
 html.deep #building3 .hasTitle > span::before { content: "Nebulas and clusters ×"; }
 html.deep #mergeSwap { min-width: 44px; height: auto; min-height: 44px; }
 /* Abyss: what delays the softcap says so; Universes name themselves like the others. */
