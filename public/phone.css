@@ -1,0 +1,26 @@
+/* Narrow screens: one solid bar at the bottom, nothing floats over the page. What is hidden or shown stays the game's choice. */
+
+html.phone #footer { border-top: 1px solid #263244; background: var(--footer-color); pointer-events: auto; }
+html.phone #footer button { box-sizing: border-box; min-width: 0; height: auto; min-height: 32px; margin: 0; padding: 1px 5px; border-radius: 8px; font-size: min(0.82rem, 16px); white-space: nowrap; }
+
+/* Stages, then pages of the tab: on one line when they fit. */
+html.phone #footer > div:first-child { flex-flow: row wrap; align-items: stretch; justify-content: flex-start; gap: 5px; padding: 6px 6px 0; }
+html.phone #stageSelect { display: contents; }
+html.phone #stageSelect button, html.phone #subtabs button { flex: 1 1 auto; width: auto; }
+html.phone #subtabs { flex: 1 1 auto; flex-flow: row nowrap; gap: 5px; max-width: none; margin: 0; }
+html.phone #subtabs[style*="hidden"] { display: none; }
+
+/* Shortcuts, in a line of their own. */
+html.phone #footer #shortcuts { flex: 1 0 100%; flex-flow: row wrap; justify-content: stretch; gap: 5px; max-width: none; margin: 0; }
+html.phone #footer #shortcuts button { flex: 1 1 auto; width: auto; background: none; color: #b4bcc8; }
+
+html.phone #footerMain { flex-flow: row wrap; justify-content: center; gap: 5px 14px; padding: 6px; overflow: hidden; }
+html.phone #footerMain > nav { flex: 1 0 100%; flex-wrap: wrap; gap: 5px; margin: 0; }
+html.phone #footerMain > nav button { flex: 1 1 auto; min-height: 40px; padding: 0 3px; }
+html.phone #footerMain > article { display: contents; }
+/* Resources: text only, in their own colours, all on the same lines. */
+html.phone #footerMain .statsDiv img { display: none; }
+html.phone #footerMain .statsDiv p { display: block; height: auto; margin: 0; padding: 0; border: 0; background: none; font-size: min(0.82rem, 16px); }
+html.phone #globalStats.docked { pointer-events: none; }
+/* With large text the "Make all" row is wider than the screen: it wraps instead. */
+html.phone #buildingToggles, html.phone #toggleAll { flex-wrap: wrap; max-width: 100%; min-width: 0; }
