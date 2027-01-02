@@ -123,7 +123,7 @@ test('buying from the list shows what it unlocks, not what was still waiting', (
 });
 
 describe('in true vacuum', () => {
-  const vacuum: DustInVacuum = { gravity: false, submersion: false, armor: false, automatic: false, collapse: false, unlimited: false, clusters: '1.50', puddles: ['1.00', '5.19'], limit: '8e46', delay: '2.50' };
+  const vacuum: DustInVacuum = { gravity: false, submersion: false, armor: false, automatic: false, collapse: false, vaporized: false, unlimited: false, clusters: '1.50', puddles: ['1.00', '5.19'], limit: '8e46', delay: '2.50' };
   const all: DustInVacuum = { ...vacuum, gravity: true, submersion: true, armor: true, automatic: true, collapse: true };
   const extra: Item[] = ([['upgrades', 13], ['researchesExtra', 4], ['researchesExtra', 5], ['researchesAuto', 0]] as const)
     .map(([kind, index]) => ({ kind, index, name: 'x', level: 0, max: 1, cost: 1, scaling: 0, open: true }));
@@ -137,6 +137,13 @@ describe('in true vacuum', () => {
       expect(line(id, all), id).toBeDefined();
     }
   });
+  test('before the first Rank, the first ones are there but closed', () => {
+    const closed = ['upgrades0', 'upgrades1', 'researches0', 'researches1'];
+    const lines = dustLines(facts({ rank: 0, vacuum, closed })).filter(({ id }) => id !== 'ASR0');
+    expect(lines.map(({ id }) => id)).toEqual(closed);
+    expect(lines.every(({ state }) => state === 'locked')).toBe(true);
+    expect(lines[0]!.detail).toBe('Take a Rank first');
+  });
   test('Tidal force unlocks a structure there', () => {
     expect(line('upgrades11', vacuum)).toMatchObject({ affects: 'subsatellite', effect: 'Unlocks Subsatellites' });
     expect(find('upgrades11').affects).toBe('satellite');
@@ -148,7 +155,8 @@ describe('in true vacuum', () => {
   test('the hint tells what a Rank and Collapse take', () => {
     const hint = (over: Partial<DustFacts>) => dustHint(facts({ ...LATE, ...over }));
     expect(hint({ vacuum })).toMatch(/Preons.*new Rank/);
-    expect(hint({ vacuum })).not.toContain('Collapse');
+    expect(hint({ vacuum })).not.toMatch(/Collapse|Void/);
+    expect(hint({ vacuum: { ...vacuum, vaporized: true } })).toContain('In the Void, Vaporization');
     expect(hint({ vacuum: all, loses: false })).toContain('Collapse');
     expect(hint({ vacuum: all, loses: false })).not.toContain('new Rank');
   });

@@ -117,7 +117,9 @@ function glow(on: Screen, hot: number, r: number): void {
 function drawBodies(on: Screen, dust: Dust, size: Size, near: boolean): void {
   const unit = Math.max(0.75, scale(size));
   const worlds = dust.bodies.filter(({ kind }) => kind === 2);
-  const moons = dust.bodies.filter(({ kind, leaves }) => kind === 3 && !leaves).length;
+  const satellites = dust.bodies.filter(({ kind }) => kind === 3);
+  // While the last ones fade away, what turns around them stays there.
+  const moons = satellites.filter(({ leaves }) => !leaves).length || satellites.length;
   const draw = (body: Body, x: number, y: number, depth: number): void => {
     const { kind, index, seen, hot } = body;
     on.save();

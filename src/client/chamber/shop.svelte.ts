@@ -204,6 +204,7 @@ function readVacuumDust(): DustInVacuum {
     armor: rank >= 6 && late,
     automatic: isAutomatic(),
     collapse: rank >= 6,
+    vaporized: player.challenges.active === 0 && player.tree[1]![5]! < 4,
     unlimited: player.researchesExtra[3]![5]! >= 1,
     clusters: format(calculateEffects.S3Upgrade13(), { padding: true }),
     puddles: grown(3, 'researchesExtra', 4, (level) => calculateEffects.S3Extra4(level)),
