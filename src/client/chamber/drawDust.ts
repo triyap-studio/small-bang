@@ -10,6 +10,8 @@ const BONE = '#e9e4d4';
 const AMBER = '#ffb347';
 const COLD = '#9fe6f4';
 const DUST = '#cdbb9c';
+const PROTOSTAR = 6;
+const PROTOGALAXY = 7;
 const CIRCLE = Math.PI * 2;
 /** From 0 to 1, always the same for the same number. */
 const scattered = (i: number): number => { const all = Math.sin(i * 127.1) * 4375.5; return all - Math.floor(all); };
@@ -115,12 +117,15 @@ function glow(on: Screen, hot: number, r: number): void {
 function drawBodies(on: Screen, dust: Dust, size: Size, near: boolean): void {
   const unit = Math.max(0.75, scale(size));
   const worlds = dust.bodies.filter(({ kind }) => kind === 2);
+  const satellites = dust.bodies.filter(({ kind }) => kind === 3);
+  // While the last ones fade away, what turns around them stays there.
+  const moons = satellites.filter(({ leaves }) => !leaves).length || satellites.length;
   const draw = (body: Body, x: number, y: number, depth: number): void => {
     const { kind, index, seen, hot } = body;
     on.save();
     on.translate(x, y);
     on.globalAlpha = seen;
-    const r = (kind === 1 ? 3.2 + scattered(index + 5) * 3.2 : kind === 2 ? 9 + scattered(index + 2) * 4 : 2.4) * unit * (1 + depth * 0.18);
+    const r = (kind === 1 ? 3.2 + scattered(index + 5) * 3.2 : kind === 2 ? 9 + scattered(index + 2) * 4 : kind === 3 ? 2.4 : 1.3) * unit * (1 + depth * 0.18);
     if (kind === 1) {
       const turn = dust.calm ? index : dust.time * (0.4 + scattered(index) * 0.6) + index;
       stone(on, r, index, 8, 1.2, turn);
@@ -129,14 +134,21 @@ function drawBodies(on: Screen, dust: Dust, size: Size, near: boolean): void {
     } else {
       on.beginPath();
       on.arc(0, 0, r, 0, CIRCLE);
-      on.fillStyle = kind === 3 ? '#dfe9f2' : lit(on, r, ...(index % 2 ? WARM : COOL));
+      on.fillStyle = kind === 4 ? COLD : kind === 3 ? '#dfe9f2' : lit(on, r, ...(index % 2 ? WARM : COOL));
       on.fill();
     }
     glow(on, hot, r + 4 + (dust.calm ? 0 : (1 - hot) * 7) * unit);
     on.restore();
+    if (kind !== 3) return;
+    // What turns around a moon, closer still.
+    for (const small of dust.bodies) {
+      if (small.kind !== 4 || small.index % moons !== index) continue;
+      const far = (5.2 + Math.floor(small.index / moons) * 2) * unit;
+      draw(small, x + Math.cos(small.angle) * far, y + Math.sin(small.angle) * far * 0.6, depth);
+    }
   };
   for (const body of dust.bodies) {
-    if (body.kind === 3) continue;
+    if (body.kind >= 3) continue;
     const { at: [x, y], near: depth } = place(size, body.r, body.angle);
     if (depth >= 0 === near) draw(body, x, y, depth);
     if (body.kind !== 2 || depth >= 0 !== near) continue;
@@ -147,9 +159,14 @@ function drawBodies(on: Screen, dust: Dust, size: Size, near: boolean): void {
       draw(moon, x + Math.cos(moon.angle) * far, y + Math.sin(moon.angle) * far * 0.42, depth);
     }
   }
-  // No world to turn around yet: they turn around the body in the middle.
-  if (worlds.length) return;
+  // Nothing to turn around yet: they turn around the body in the middle.
   const { x, y } = disc(size);
+  if (!moons) for (const small of dust.bodies) {
+    const depth = Math.sin(small.angle);
+    const far = dust.size * scale(size) + (8 + small.index * 3) * unit;
+    if (small.kind === 4 && depth >= 0 === near) draw(small, x + Math.cos(small.angle) * far, y + depth * far * 0.35, depth);
+  }
+  if (worlds.length) return;
   for (const moon of dust.bodies) {
     const depth = Math.sin(moon.angle);
     const far = dust.size * scale(size) + (14 + moon.index * 6) * unit;
@@ -214,6 +231,72 @@ function drawRings(on: Screen, r: number, near: boolean): void {
   on.restore();
 }
 
+/** A star that is still falling together: bands of hot gas, and a jet from each pole. */
+function drawProtostar(on: Screen, r: number, time: number): void {
+  const strong = on.globalAlpha;
+  for (const side of [-1, 1]) {
+    const jet = on.createLinearGradient(0, side * r * 0.8, 0, side * r * 2.1);
+    jet.addColorStop(0, '#9fe6f480');
+    jet.addColorStop(1, '#9fe6f400');
+    on.fillStyle = jet;
+    on.beginPath();
+    on.moveTo(-r * 0.1, side * r * 0.8);
+    on.lineTo(-r * 0.24, side * r * 2.1);
+    on.lineTo(r * 0.24, side * r * 2.1);
+    on.lineTo(r * 0.1, side * r * 0.8);
+    on.fill();
+  }
+  halo(on, r, '#ff9a4a', 1.5);
+  const heat = on.createRadialGradient(0, 0, 0, 0, 0, r);
+  heat.addColorStop(0, '#fff3d2');
+  heat.addColorStop(0.45, '#ffc163');
+  heat.addColorStop(0.85, '#e2703a');
+  heat.addColorStop(1, '#9c3b26');
+  on.save();
+  on.beginPath();
+  on.arc(0, 0, r, 0, CIRCLE);
+  on.fillStyle = heat;
+  on.fill();
+  on.clip();
+  patches(on, r, 31, 14, time * 0.18, '#8f3a2855', 0.22);
+  patches(on, r, 77, 12, time * 0.26, '#fff0c855', 0.16);
+  on.restore();
+  on.globalAlpha = strong;
+}
+/** Two arms of young stars around a bright middle, seen from above its edge. */
+function drawProtogalaxy(on: Screen, r: number, time: number): void {
+  const strong = on.globalAlpha;
+  on.save();
+  on.rotate(-0.16);
+  on.scale(1, 0.62);
+  const light = on.createRadialGradient(0, 0, 0, 0, 0, r * 1.35);
+  light.addColorStop(0, '#8fb4e866');
+  light.addColorStop(0.6, '#6f8fd038');
+  light.addColorStop(1, '#6f8fd000');
+  on.fillStyle = light;
+  on.beginPath();
+  on.arc(0, 0, r * 1.35, 0, CIRCLE);
+  on.fill();
+  for (let i = 0; i < 240; i++) {
+    const out = Math.sqrt(scattered(i + 500));
+    const angle = (i % 2) * Math.PI + out * 4.2 + (scattered(i + 800) - 0.5) * 0.9 * (1.2 - out) + time * 0.1;
+    const wide = (0.9 + scattered(i + 900) * 1.5) * r / 60;
+    on.globalAlpha = strong * (1 - out * 0.55);
+    on.fillStyle = i % 7 === 0 ? '#ff9fb0' : i % 3 ? '#cfe0ff' : BONE;
+    on.fillRect(Math.cos(angle) * out * r * 1.15 - wide / 2, Math.sin(angle) * out * r * 1.15 - wide / 2, wide, wide * 1.4);
+  }
+  const middle = on.createRadialGradient(0, 0, 0, 0, 0, r * 0.45);
+  middle.addColorStop(0, '#fff6df');
+  middle.addColorStop(0.35, '#ffdba0c0');
+  middle.addColorStop(1, '#ffb34700');
+  on.globalAlpha = strong;
+  on.fillStyle = middle;
+  on.beginPath();
+  on.arc(0, 0, r * 0.45, 0, CIRCLE);
+  on.fill();
+  on.restore();
+}
+
 /** What the body is at a Rank, in the middle of the picture. */
 function drawLook(on: Screen, look: number, r: number, time: number, { magma, atmosphere }: DustReading): void {
   if (look === 0) {
@@ -249,7 +332,9 @@ function drawLook(on: Screen, look: number, r: number, time: number, { magma, at
       if (atmosphere) patches(on, r, 90, 12, time * 0.2, '#e8f4f870', 0.2);
     });
     if (atmosphere) halo(on, r, '#9fe6f4', 1.24);
-  } else {
+  } else if (look === PROTOSTAR) drawProtostar(on, r, time);
+  else if (look === PROTOGALAXY) drawProtogalaxy(on, r, time);
+  else {
     globe(on, r, ['#f0d5a8', '#c08a5c', '#4a2a22'], () => {
       for (let i = 0; i < 9; i++) {
         on.fillStyle = i % 2 ? '#8a4f3855' : '#fbe8c444';
@@ -269,7 +354,7 @@ function drawMiddle(on: Screen, dust: Dust, now: DustReading, size: Size): void 
   const time = dust.calm ? 0 : dust.time;
   on.save();
   on.translate(x, y);
-  const rings = now.rings && dust.look === 5;
+  const rings = now.rings && (dust.look === 5 || dust.look === PROTOSTAR);
   if (rings) drawRings(on, r, false);
   if (dust.changed < 1) { on.globalAlpha = 1 - dust.changed; drawLook(on, dust.was, r, time, now); }
   on.globalAlpha = dust.changed;

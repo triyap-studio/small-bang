@@ -93,10 +93,13 @@ html.valley :is(#building3, #building4, #building5, #building6) .hasTitle > span
 html.vacuum.valley #building1 .hasTitle > span::before { content: "Tritium ×"; color: #98a2b0; }
 /* Accretion: what makes things, then what boosts Protoplanets, which says so. */
 html.disc #buildings > .buyBuilding { flex-basis: 40%; }
-html.disc #building4 .hasTitle { font-size: 0; }
-html.disc #building4 .hasTitle > span:first-child { display: none; }
-html.disc #building4 .hasTitle > span { font-size: 0.86rem; }
+html.disc :is(#building4, #building5) .hasTitle, html.vacuum.disc #building1 .hasTitle { font-size: 0; }
+html.disc :is(#building4, #building5) .hasTitle > span:first-child, html.vacuum.disc #building1 .hasTitle > span:first-child { display: none; }
+html.disc :is(#building4, #building5) .hasTitle > span, html.vacuum.disc #building1 .hasTitle > span { font-size: 0.86rem; }
 html.disc #building4 .hasTitle > span::before { content: "Protoplanets ×"; color: #98a2b0; }
+html.disc #building5 .hasTitle > span::before { content: "Satellites ×"; color: #98a2b0; }
+/* In true vacuum Cosmic dust makes nothing: it raises the limit of Preons. */
+html.vacuum.disc #building1 .hasTitle > span::before { content: "Preons limit ×"; color: #98a2b0; }
 /* Interstellar: what the stars left, then the stars. Intergalactic: what a Merge left. */
 html:is(.stars, .deep) #buildings > .buyBuilding { flex-basis: 40%; }
 html:is(.stars, .deep) #specials { flex: 1 0 100%; display: flex; flex-flow: row wrap; gap: 1px; }

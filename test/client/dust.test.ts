@@ -8,12 +8,12 @@ const SIZE = { width: 760, height: 430 };
 
 test('the body grows with Mass, then with each Rank', () => {
   let before = 0;
-  for (const rank of [1, 2, 3, 4, 5]) for (const progress of [0, 0.5, 1]) {
+  for (const rank of [1, 2, 3, 4, 5, 6, 7]) for (const progress of [0, 0.5, 1]) {
     expect(radius(rank, progress)).toBeGreaterThan(before);
     before = radius(rank, progress);
   }
   expect(radius(0, 1), 'the ocean world is whole').toBe(radius(0, 0));
-  expect(radius(99, 0)).toBe(radius(5, 0));
+  expect(radius(1e15, 0), 'Ranks over the last look').toBe(radius(7, 0));
   expect(radius(NaN, NaN)).toBeGreaterThan(0);
 });
 
@@ -21,7 +21,7 @@ test('as many as made, then fewer and fewer, up to a limit', () => {
   expect([0, 1, 2, 3].map((made) => shown(made, 1))).toEqual([0, 1, 2, 3]);
   let before = 3;
   for (let made = 4; made < 1000; made++) { expect(shown(made, 1)).toBeGreaterThanOrEqual(before); before = shown(made, 1); }
-  expect([1, 2, 3].map((kind) => shown(Infinity, kind as 1 | 2 | 3))).toEqual([22, 5, 8]);
+  expect(([1, 2, 3, 4] as const).map((kind) => shown(Infinity, kind))).toEqual([22, 5, 8, 8]);
   expect(grainsShown(reading({ rank: 0 }), false)).toBe(0);
   expect(grainsShown(FRESH, false)).toBeGreaterThan(0);
   expect(grainsShown(MAD, false)).toBe(260);
@@ -34,7 +34,7 @@ test('all of the disc is on the picture', () => {
     expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(size.width);
     expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(size.height);
   }
-  expect(disc(SIZE).wide).toBeGreaterThan(radius(5, 1) * 2);
+  expect(disc(SIZE).wide).toBeGreaterThan(radius(7, 1) * 2);
 });
 
 describe('the disc', () => {
@@ -117,7 +117,8 @@ describe('the disc', () => {
     let more = 0;
     run(5, () => ({ ...MAD, made: [1, 1, 1, 1].map((one) => one + ++more) }), () => {
       dust.boost('all');
-      expect(dust.grains.length).toBeLessThanOrEqual(300);
+      // Those that fade away are counted too.
+      expect(dust.grains.length).toBeLessThanOrEqual(320);
       expect(dust.bodies.length).toBeLessThanOrEqual(35);
       expect(dust.hits.length).toBeLessThanOrEqual(24);
     });
@@ -136,6 +137,14 @@ describe('the disc', () => {
     run(3, () => ({ ...FRESH, rank: 5 }));
     expect(dust.bodies).toEqual([]);
     expect(dust.look).toBe(5);
+  });
+  test('Subsatellites come with true vacuum, and a new one shines', () => {
+    run(1, () => reading({ rank: 7, made: [220, 60, 12, 3, 2] }));
+    expect([dust.look, count(4)]).toEqual([7, 2]);
+    run(0.1, () => reading({ rank: 7, made: [220, 60, 12, 3, 3] }));
+    expect(dust.bodies.filter(({ hot }) => hot > 0).map(({ kind, index }) => [kind, index])).toEqual([[4, 2]]);
+    run(2, () => reading({ rank: 7 }));
+    expect(count(4)).toBe(0);
   });
   test('after a while away, nothing is left of before', () => {
     run(2, () => reading());

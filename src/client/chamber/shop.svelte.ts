@@ -4,7 +4,8 @@ import { global, player } from '../../../Source_TS/Player.ts';
 import { buyUpgrades, calculateBuildingsCost, calculateEffects, logAny } from '../../../Source_TS/Stage.ts';
 import { format } from '../../../Source_TS/Update.ts';
 import { darkHint, darkLines, darkTitles } from './darkUpgrades.ts';
-import { dustHint, dustLines, dustTitles } from './dustUpgrades.ts';
+import { byThemselves } from './disc.ts';
+import { dustHint, dustLines, dustTitles, type DustInVacuum } from './dustUpgrades.ts';
 import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
 import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Pair, type Titles } from './upgrades.ts';
@@ -193,22 +194,41 @@ function readSubmerged(): Seen {
 
 /** The game does not name a structure before its upgrade. Its own description knows when. */
 const autoKnown = (next: string | null): string | null | undefined => next !== null && !global.ASRInfo.effectText().includes(`make ${next} `) ? undefined : next;
+/** What Accretion has only in true vacuum. */
+function readVacuumDust(): DustInVacuum {
+  const { rank } = player.accretion;
+  const late = player.strangeness[5]![10]! >= 3;
+  return {
+    gravity: rank >= 7 && late,
+    submersion: rank >= 3 && isAutomatic(),
+    armor: rank >= 6 && late,
+    automatic: isAutomatic(),
+    collapse: rank >= 6,
+    vaporized: player.challenges.active === 0 && player.tree[1]![5]! < 4,
+    unlimited: player.researchesExtra[3]![5]! >= 1,
+    clusters: format(calculateEffects.S3Upgrade13(), { padding: true }),
+    puddles: grown(3, 'researchesExtra', 4, (level) => calculateEffects.S3Extra4(level)),
+    limit: format(calculateEffects.dustHardcap()),
+    delay: format(calculateEffects.dustDelay(), { padding: true }),
+  };
+}
 function readAccretion(): Seen {
   const structures = player.buildings[3];
   const upgrades = player.upgrades[3]!;
   const mass = structures[0].current.toNumber();
   const { rank } = player.accretion;
+  const { vacuum } = player.inflation;
   const satellites = Number(global.buildingsInfo.producing[3]![4]);
   const each = global.buildingsInfo.increaseStart[3]![4]!;
   const facts = {
     mass, rank,
     max: isMax(),
-    // From the second level of that milestone, Ranks come by themselves and reset nothing.
-    loses: rank < global.accretionInfo.maxRank && player.strangeness[3]![4]! < 2,
+    loses: rank < global.accretionInfo.maxRank && !byThemselves(),
     planetesimal: structures[2].trueTotal.moreThan(0),
     field: upgrades[4] === 1,
     equilibrium: player.strangeness[3]![2]! >= 3,
-    items: items(3),
+    vacuum: vacuum ? readVacuumDust() : null,
+    items: vacuum ? [...items(3), upgradeAutomatization(3)] : items(3),
     numbers: {
       dust: grown(3, 'researches', 1, (level) => calculateEffects.S3Upgrade0() + (level - player.researches[3]![1]!) / 100, { padding: false }),
       planetesimal: grown(3, 'researches', 4, (level) => calculateEffects.S3Upgrade3() + (level - player.researches[3]![4]!) / 200, { padding: false }),

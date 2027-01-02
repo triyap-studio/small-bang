@@ -6,12 +6,14 @@ import { Dust, type DustReading } from './dust.ts';
 import { copy, Counted, element, luck, type Scene } from './scene.ts';
 
 const STAGE = 3;
-const NAMES = ['grain', 'rock', 'globe', 'globe'] as const;
+const NAMES = ['grain', 'rock', 'globe', 'globe', 'globe'] as const;
 const AROUND = 2 * Math.PI * 15;
 
-/** From the second level of that milestone, Ranks come by themselves, from all the Mass ever made. */
-const byThemselves = (): boolean => player.strangeness[STAGE][4]! >= 2;
-const mass = (): Overlimit => player.buildings[STAGE][0][byThemselves() ? 'total' : 'current'];
+/** From the second level of that milestone, all the Mass ever made counts. */
+const ofAll = (): boolean => player.strangeness[STAGE][4]! >= 2;
+/** Ranks then come by themselves too and reset nothing: in true vacuum, only once the Void gave it. */
+export const byThemselves = (): boolean => ofAll() && (!player.inflation.vacuum || player.challenges.supervoid[3]! >= 2);
+const mass = (): Overlimit => player.buildings[STAGE][0][ofAll() ? 'total' : 'current'];
 
 /** From 0 to 1, by orders of magnitude: up to the next Rank, or to what the next stage asks for. */
 function progress(): number {
@@ -34,7 +36,7 @@ function read(): DustReading {
   return {
     rank: player.accretion.rank,
     progress: progress(),
-    made: ([1, 2, 3, 4] as const).map((i) => structures[i].true),
+    made: (player.inflation.vacuum ? [1, 2, 3, 4, 5] as const : [1, 2, 3, 4] as const).map((i) => structures[i].true),
     magma: upgrades[6] === 1,
     atmosphere: upgrades[9] === 1,
     rings: upgrades[12] === 1,
@@ -54,7 +56,11 @@ export function openDisc(screen: CanvasRenderingContext2D, space: CanvasRenderin
   const number = gauge.querySelector<HTMLElement>('span > span')!;
   const reset = document.getElementById('reset0Main')!;
   reset.prepend(gauge);
-  const copied = ([['footerStat1Span', big], ['building1Prod', perSecond], ['rankName', name]] as const).map(([id, to]) => [document.getElementById(id)!, to] as const);
+  const copied = ([['footerStat1Span', big], ['rankName', name]] as const).map(([id, to]) => [document.getElementById(id)!, to] as const);
+
+  const perSecondNow = document.getElementById('building1Prod')!;
+  // There, Preons make the Mass: dust only lets them make more.
+  const perSecondInVacuum = document.querySelector<HTMLElement>('#massProduction > span')!;
 
   const dust = new Dust(luck);
   const counted = new Counted();
@@ -71,7 +77,9 @@ export function openDisc(screen: CanvasRenderingContext2D, space: CanvasRenderin
         drawDust(screen, space, dust, now, size);
       }
       for (const [from, to] of copied) copy(from, to);
-      gaining.hidden = now.rank === 0 || !new Overlimit(global.buildingsInfo.producing[STAGE]![1]!).moreThan(0);
+      const { vacuum } = player.inflation;
+      copy(vacuum ? perSecondInVacuum : perSecondNow, perSecond);
+      gaining.hidden = now.rank === 0 || !new Overlimit(global.buildingsInfo.producing[vacuum ? 1 : STAGE]![1]!).moreThan(0);
       number.textContent = String(now.rank);
       const full = ready();
       arc.setAttribute('stroke-dasharray', `${(now.rank === 0 ? 1 : now.progress) * AROUND} ${AROUND}`);

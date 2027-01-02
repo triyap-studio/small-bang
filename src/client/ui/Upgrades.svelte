@@ -8,11 +8,11 @@
   const IMPROVES: Record<Affects, string[]> = {
     preon: ['building1'], particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
     drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], ocean: ['building6'], clouds: ['reset0Main'],
-    dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], rank: ['reset0Main'],
+    dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], subsatellite: ['building5'], rank: ['reset0Main'],
     brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
     mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
     nebula: ['building1'], cluster: ['building2'], galaxy: ['building3'], merge: ['reset0Main'],
-    universe: ['verse0'], planet: ['building1'], nucleation: ['reset0Main'],
+    universe: ['verse0'], planet: ['building1'], nucleation: ['reset0Main'], beyond: [],
     all: ['building1', 'building2', 'building3', 'building4', 'building5', 'building6'],
   };
   /** In true vacuum Microworld has two structures before these. */
@@ -113,7 +113,7 @@
       <path class="bone" d="m5 9 5-5 7 2 3 6-3 6-7 2-6-4zM10 9h.1M15 13h.1M9 14h.1" />
     {:else if affects === 'protoplanet'}
       <circle class="bone" cx="12" cy="12" r="7" /><path class="bone" d="M6 9c4 2 7-1 12 1M6 15c4-2 7 1 11 0" />
-    {:else if affects === 'satellite'}
+    {:else if affects === 'satellite' || affects === 'subsatellite'}
       <circle class="bone" cx="12" cy="12" r="4.5" /><ellipse class="cold" cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-25 12 12)" /><circle class="full" cx="21" cy="8" r="2" />
     {:else if affects === 'rank'}
       <path class="hot" d="m5 11 7-6 7 6M5 18l7-6 7 6" />
@@ -149,6 +149,8 @@
       <circle class="bone" cx="12" cy="12" r="7" stroke-opacity="0.45" /><path class="cold" d="M5.5 14.5A7 7 0 0 1 14 5.3" stroke-width="2.4" />
     {:else if affects === 'nucleation'}
       <circle class="full" cx="12" cy="12" r="2.4" /><circle class="cold" cx="12" cy="12" r="6" /><circle class="cold" cx="12" cy="12" r="10" stroke-dasharray="3 3.3" />
+    {:else if affects === 'beyond'}
+      <path class="cold" d="M4 20 20 4M10 4h10v10" />
     {:else}
       <path class="cold" d="M4 7h16M4 12h11M4 17h6" />
     {/if}
