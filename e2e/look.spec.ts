@@ -4,23 +4,24 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of all six stages, and of Microworld in true vacuum, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of all six stages, and of Microworld and Submerged in true vacuum, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
   }));
 });
 
-const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'building4Btn', 'building5Btn', 'verse0Btn', 'reset0Button', 'reset1Button', 'reset2Button', 'makeAllStructures', 'toggleAll'];
+const CONTROLS = ['building1Btn', 'building2Btn', 'building3Btn', 'building4Btn', 'building5Btn', 'building6Btn', 'verse0Btn', 'reset0Button', 'reset1Button', 'reset2Button', 'makeAllStructures', 'toggleAll'];
 async function look(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 360, height: 780 });
-  const save = decode(readFileSync(new URL(`saves/${name === 'vacuum1' ? 'vacuum' : name}.txt`, import.meta.url), 'utf8'));
+  const save = decode(readFileSync(new URL(`saves/${name.replace(/^vacuum\d/, 'vacuum')}.txt`, import.meta.url), 'utf8'));
   // Something has to be for sale.
   if (name !== 'vacuum') save.researches[Number(name.at(-1))][1] = 0;
-  if (name === 'vacuum1') save.stage.active = 1;
+  if (/^vacuum\d/.test(name)) { save.stage.active = Number(name.at(-1)); save.researchesExtra[1][2] = 2; }
+  if (name === 'vacuum2') save.buildings[2][1].current = '1e20';
   if (name === 'stage4') save.collapse.mass = 1;
   if (name === 'stage5') save.buildings[4][0].current = '1e60';
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
@@ -55,7 +56,7 @@ async function look(page: Page, name: string): Promise<void> {
 /** The upgrades are beside the scene, or under it here, and really buy. */
 async function upgrades(page: Page, name: string): Promise<void> {
   // Those saves are in true vacuum, where the other stages need the tab.
-  await expect(page.locator('#upgradeTabBtn')).toBeVisible({ visible: name === 'stage6' || name === 'vacuum1' });
+  await expect(page.locator('#upgradeTabBtn')).toBeVisible({ visible: name === 'stage6' || name.startsWith('vacuum') });
   // Pressing a tab twice turns to its next page, when it has one.
   await press(page, '#stageTabBtn', '#stageSubtabBtnStructures');
   await page.getByRole('button', { name: 'Upgrades' }).first().click();

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { cloudsShown, ground, HOLLOWS, level, rainfall, surface, Water, type WaterReading } from '../../src/client/chamber/water.ts';
+import { cloudsShown, ground, HOLLOWS, horizon, level, rainfall, surface, Water, type WaterReading } from '../../src/client/chamber/water.ts';
 
 const reading = (over: Partial<WaterReading> = {}): WaterReading => ({ made: [274, 118, 44, 0, 0], drops: 6e11, clouds: 0, rain: 0, stream: false, river: false, ...over });
 const EMPTY = reading({ made: [0, 0, 0, 0, 0], drops: 0 });
@@ -116,5 +116,28 @@ describe('the valley', () => {
     water.step(30, EMPTY, SIZE);
     expect(moving()).toBe(0);
     expect(water.levels).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('in true vacuum', () => {
+  const vacuum = (made: number[], over: Partial<WaterReading> = {}): WaterReading => reading({ vacuum: true, made, ...over });
+  test('Oceans raise the sea on the horizon, up to a limit', () => {
+    expect(horizon([1, 1, 1, 1, 1])).toBe(0);
+    expect(horizon([1, 1, 1, 1, 1, 0])).toBe(0);
+    expect(horizon([1, 1, 1, 1, 1, 1])).toBeGreaterThan(0.3);
+    expect(horizon([1, 1, 1, 1, 1, Infinity])).toBe(1);
+  });
+  test('Drops make no Moles there', () => {
+    const water = new Water(() => 0.4);
+    for (let i = 0; i < 600; i++) { water.step(1 / 60, vacuum([274, 118, 44, 0, 0, 0]), SIZE); expect(water.moles).toHaveLength(0); }
+    expect(water.ripples.length).toBeGreaterThan(0);
+  });
+  test('another reset while Clouds come by themselves is not a Vaporization', () => {
+    const water = new Water(() => 0.4);
+    for (let i = 0; i < 60; i++) water.step(1 / 60, vacuum([274, 118, 44, 9, 2, 1], { clouds: 1000 }), SIZE);
+    water.step(1 / 60, vacuum([10, 2, 0, 0, 0, 0], { clouds: 1001 }), SIZE);
+    expect(water.vapour).toHaveLength(0);
+    water.step(1 / 60, vacuum([0, 0, 0, 0, 0, 0], { clouds: 3000 }), SIZE);
+    expect(water.vapour.length).toBeGreaterThan(0);
   });
 });

@@ -7,7 +7,7 @@
 
   const IMPROVES: Record<Affects, string[]> = {
     particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
-    drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], clouds: ['reset0Main'],
+    drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], ocean: ['building6'], clouds: ['reset0Main'],
     dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], rank: ['reset0Main'],
     brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
     mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],

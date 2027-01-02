@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arrange, owned, type Item } from '../../src/client/chamber/upgrades.ts';
-import { waterHint, waterLines, waterTitles, type WaterFacts } from '../../src/client/chamber/waterUpgrades.ts';
+import { waterHint, waterLines, waterTitles, type InVacuum, type WaterFacts } from '../../src/client/chamber/waterUpgrades.ts';
 
 const UPGRADES = [10, 1e6, 1e10, 1e3, 1e4, 2e9, 5e20, 1e28];
 const RESEARCHES = [[10, 1.366, 8], [400, 5, 8], [1e4, 100, 4], [1e5, 1e3, 4], [1e14, 1e3, 2], [1e22, 1e4, 1]] as const;
@@ -19,7 +19,7 @@ function facts({ levels = {}, closed = [], ...over }: Partial<WaterFacts> & { le
     return { ...item, name: NAMES[id] ?? id, level: levels[id] ?? 0, open: !closed.includes(id) };
   });
   return {
-    drops: 0, max: false, vaporization: false, seen: [true, false, false, false, false], tsunami: false, items,
+    drops: 0, max: false, vaporization: false, seen: [true, false, false, false, false], tsunami: false, vacuum: null, items,
     numbers: {
       moles: '3', puddles: '2', drop: '1.04', spread: '1.20', tension: ['1.11', '1.17'], stress: ['1.09', null], rain: ['1.00', '2.50'], storm: '1.05',
       ponds: '44', lakes: '12', seas: '3', morePonds: '44', moreLakes: '12', auto: 'Drops',
@@ -98,4 +98,38 @@ test('the title changes, the group stays the same one: its lines are not made ag
   const keys = (vaporization: boolean) => { const over = facts({ vaporization, seen: ALL }); return arrange(waterLines(over), new Set(), waterTitles(over)).map(({ key }) => key); };
   expect(keys(false)[0]).toBe('upgrades');
   expect(keys(true)[0]).toBe('upgrades');
+});
+
+describe('in true vacuum', () => {
+  const vacuum: InVacuum = {
+    tide: false, megatsunami: false, accretion: false, jeans: false, automatic: false, levels: [0, 0], oceans: '2', moreSeas: '7', clouds: null, stars: ['1', '5'], nebulas: ['1', '5'],
+  };
+  const all: InVacuum = { ...vacuum, tide: true, megatsunami: true, accretion: true, jeans: true, automatic: true, clouds: ['1', '2.5'] };
+  const extra: Item[] = [
+    { kind: 'upgrades' as const, index: 8 }, { kind: 'researches' as const, index: 6 }, { kind: 'researchesExtra' as const, index: 3 }, { kind: 'researchesExtra' as const, index: 4 }, { kind: 'researchesAuto' as const, index: 0 },
+  ].map((one) => ({ ...one, name: 'x', level: 0, max: 1, cost: 1, scaling: 0, open: true }));
+  const LATE = { seen: ALL, vaporization: true, tsunami: true };
+  const shown = (one: InVacuum) => { const base = facts({ ...LATE, vacuum: one }); return waterLines({ ...base, items: [...base.items, ...extra] }); };
+  const line = (id: string, one: InVacuum) => shown(one).find((each) => each.id === id)!;
+  const ONLY = ['upgrades8', 'researches6', 'researchesExtra3', 'researchesExtra4', 'researchesAuto0'];
+
+  test('what only it has comes when the game shows it', () => {
+    for (const id of ONLY) { expect(line(id, vacuum), id).toBeUndefined(); expect(line(id, all), id).toBeDefined(); }
+  });
+  test('Drops no longer make Moles', () => {
+    expect(line('upgrades0', all).effect).toContain('Tritium');
+    expect(line('researches0', all).effect).toBe('Drops speed up Tritium 3× more');
+  });
+  test('each level of a lent boost says what it adds', () => {
+    const says = [0, 1, 2, 3].map((level) => line('researchesExtra3', { ...all, levels: [level, 0] }).effect);
+    expect(says).toEqual(['Surface tension boosts Stars', 'Surface stress boosts Stars too', 'Surface stress fully boosts Stars', 'Surface tension and stress boost Stars']);
+  });
+  test('Natural Vaporization gives Clouds only once the game does', () => {
+    expect(line('researchesExtra0', all).detail).toBe('1% → 2.5% a second');
+    expect(line('researchesExtra0', vacuum).effect).toBe('Spent Drops count for Clouds too');
+  });
+  test('the hint tells what other Stages take', () => {
+    expect(waterHint(facts({ ...LATE, vacuum: all }))).toContain('Collapse');
+    expect(waterHint(facts({ vacuum }))).not.toContain('Vaporization');
+  });
 });

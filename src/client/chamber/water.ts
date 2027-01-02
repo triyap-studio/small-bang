@@ -3,7 +3,7 @@
 import type { Affects } from './upgrades.ts';
 import { NARROW, size10, type Point, type Size } from './world.ts';
 
-/** What the valley knows of the game. `made`: Drops, Puddles, Ponds, Lakes, Seas. */
+/** What the valley knows of the game. `made`: Drops, Puddles, Ponds, Lakes, Seas, and Oceans in true vacuum. */
 export interface WaterReading {
   made: number[];
   drops: number;
@@ -13,6 +13,8 @@ export interface WaterReading {
   /** Ponds add Puddles, Lakes add Ponds: water runs between them. */
   stream: boolean;
   river: boolean;
+  /** Moles come from Microworld, not from Drops. */
+  vacuum?: boolean;
 }
 /** A hollow of the ground, as parts of the width and height. `made`: which structure fills it, `after`: from how many of them. */
 export interface Hollow { made: 1 | 2 | 3 | 4; after: number; from: number; to: number; depth: number }
@@ -44,6 +46,8 @@ const HEAVIEST_SLOW = 14;
 export const SWELL_LASTS = 1;
 const APART = 1;
 const AWAY = 1;
+/** Late in the game Clouds come by themselves: less than this at once is not a Vaporization. */
+const MUCH = 1.05;
 
 const bumps = (x: number): number => Math.sin(x * 9.1) * 0.5 + Math.sin(x * 23.7 + 1) * 0.3 + Math.sin(x * 51 + 2) * 0.2;
 const slope = (x: number): number => 0.6 + 0.13 * x ** 1.3 + bumps(x) * 0.008;
@@ -70,6 +74,9 @@ export function level({ made: which, after }: Hollow, made: number[]): number {
   return Math.min(0.97, first + each * size10(more));
 }
 
+/** How high the sea is on the horizon, from 0 to 1. Each Ocean counts: they are few. */
+export const horizon = (made: number[]): number => made[5]! > 0 ? Math.min(1, 0.3 + size10(made[5]!) * 0.55) : 0;
+
 export const cloudsShown = (clouds: number, narrow: boolean): number =>
   clouds > 0 ? Math.min(narrow ? MOST_CLOUDS_NARROW : MOST_CLOUDS, 1 + size10(clouds) * 0.62) : 0;
 /** Under the numbers and Vaporization. */
@@ -89,6 +96,9 @@ export class Water {
   time = 0;
   /** One for each hollow. */
   levels = HOLLOWS.map(() => 0);
+  /** The sea on the horizon, and when it last got an Ocean. */
+  ocean = 0;
+  rolled = -Infinity;
   /** How many are shown: the last one may be half there. */
   clouds = 0;
   drops: Drop[] = [];
@@ -122,6 +132,7 @@ export class Water {
     if (!before || seconds > AWAY) {
       this.levels = target;
       this.clouds = clouds;
+      this.ocean = horizon(now.made);
       this.drops = [];
       this.ripples = [];
       this.moles = [];
@@ -131,11 +142,12 @@ export class Water {
     }
     this.time += seconds;
 
-    if (now.made.some((made, i) => made < before.made[i]!)) { if (now.clouds > before.clouds) this.#rise(size); }
+    if (now.made.some((made, i) => made < before.made[i]!)) { if (now.clouds > before.clouds * MUCH) this.#rise(size); }
     else now.made.forEach((made, i) => { if (made > before.made[i]!) this.#made(i, size); });
     if (boosted) this.#boost(boosted, size);
 
     this.levels = this.levels.map((was, i) => was + (target[i]! - was) * Math.min(1, seconds * (target[i]! < was ? 1.5 : 2.4)));
+    this.ocean += (horizon(now.made) - this.ocean) * Math.min(1, seconds * 1.5);
     this.clouds += (clouds - this.clouds) * Math.min(1, seconds * 1.2);
     if (Math.abs(clouds - this.clouds) < 0.01) this.clouds = clouds;
 
@@ -144,7 +156,7 @@ export class Water {
       this.#next = Math.max(this.#next, this.time - 0.05);
       while (this.time >= this.#next) { this.#next += (0.5 + this.#random()) / rate; this.#fall(size, null, false); }
     }
-    this.#move(seconds, rate, size);
+    this.#move(seconds, now.vacuum ? Infinity : rate, size);
   }
 
   /** Where a drop at `x` stops, and whether it is water. In pixels. */
@@ -159,12 +171,14 @@ export class Water {
 
   #made(which: number, size: Size): void {
     if (which === 0) { for (let i = 0; i < 4; i++) this.#fall(size, null, true); return; }
+    if (which === 5) this.rolled = this.time;
     this.#swell(which);
     for (const hollow of HOLLOWS) if (hollow.made === which) for (let i = 0; i < 3; i++) this.#fall(size, hollow, true);
   }
 
   #boost(affects: Affects, size: Size): void {
     if (affects === 'drop' || affects === 'all') for (let i = 0; i < 4; i++) this.#fall(size, null, true);
+    if (affects === 'ocean' || affects === 'all') this.rolled = this.time;
     if (affects === 'clouds') this.puffed = this.time;
     const which = (['puddle', 'pond', 'lake', 'sea'] as Affects[]).indexOf(affects) + 1;
     if (which) this.#swell(which);
@@ -216,7 +230,7 @@ export class Water {
       drop.y += drop.speed * seconds;
       if (drop.y < this.lands(drop.x, size).y) return true;
       const { y } = this.#splash(drop.x, size);
-      if (this.moles.length < MOST_MOLES && this.#random() < 2 / Math.max(3, rate)) this.moles.push({ x: drop.x, y, angle: this.#random() * 6, done: 0 });
+      if (rate < Infinity && this.moles.length < MOST_MOLES && this.#random() < 2 / Math.max(3, rate)) this.moles.push({ x: drop.x, y, angle: this.#random() * 6, done: 0 });
       return false;
     });
     const older = (lasts: number) => (one: { done: number }): boolean => (one.done += seconds / lasts) < 1;

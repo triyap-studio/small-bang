@@ -9,7 +9,7 @@ import { galaxyHint, galaxyLines, galaxyTitles } from './galaxyUpgrades.ts';
 import { isSecret, starHint, starLines, starTitles } from './starUpgrades.ts';
 import { arrange, hint, lines, owned, revealed, TITLES, type Affects, type Group, type Item, type Line, type Pair, type Titles } from './upgrades.ts';
 import { vacuumHint, vacuumLines, vacuumTitles } from './vacuumUpgrades.ts';
-import { waterHint, waterLines, waterTitles } from './waterUpgrades.ts';
+import { waterHint, waterLines, waterTitles, type InVacuum } from './waterUpgrades.ts';
 
 /** What the list shows of a stage, all read at once. */
 interface Seen {
@@ -122,6 +122,37 @@ function grown(stage: 1 | 2 | 3 | 4 | 6, kind: 'researches' | 'researchesExtra',
   const write = (at: number): string => format(boost(at), { padding });
   return [write(counts), level < global[`${kind}Info`][stage]!.max[index]! ? write(level + 1) : null];
 }
+/** One level of it is for sale in each of three stages of true vacuum: here it is a line of one level. */
+function upgradeAutomatization(stage: 2 | 3 | 4 | 5): Item {
+  const { name, costRange, autoStage } = global.researchesAutoInfo;
+  const at = autoStage[0]!.indexOf(stage === 5 ? 4 : stage);
+  return { kind: 'researchesAuto', index: 0, name: name[0]!, level: player.researchesAuto[0]! > at ? 1 : 0, max: 1, cost: Number(costRange[0]![at]), scaling: 0, open: checkUpgrade(0, stage, 'researchesAuto') };
+}
+const isAutomatic = (): boolean => player.researchesExtra[1]![2]! >= 2;
+
+/** What Submerged has only in true vacuum. */
+function readOceans(): InVacuum {
+  const [natural, , , accretion, jeans] = player.researchesExtra[2]!;
+  const late = player.strangeness[5]![10]!;
+  // As `stage4Cache` uses them: only once their upgrade is owned.
+  const tension = player.upgrades[2]![3] === 1 ? calculateEffects.S2Upgrade3() : 1;
+  const stress = player.upgrades[2]![4] === 1 ? calculateEffects.S2Upgrade4() : 1;
+  const lent = (level: number): number => (level < 1 ? 1 : tension * stress ** ((Math.min(level, 3) - 1) / 2));
+  const share = player.strangeness[2]![4]! >= 2 ? 0.4 : 4;
+  return {
+    tide: player.buildings[2][6].trueTotal.moreThan(0) && player.strangeness[2]![8]! >= 3,
+    megatsunami: player.buildings[2][5].trueTotal.moreThan(0) && late >= 2 && player.tree[1]![5]! >= 3,
+    accretion: player.accretion.rank >= 6,
+    jeans: player.accretion.rank >= 7 && late >= 2,
+    automatic: isAutomatic(),
+    levels: [accretion!, jeans!],
+    oceans: format(player.buildings[2][6].true),
+    moreSeas: format(player.buildings[2][5].current),
+    clouds: player.tree[1]![5]! < 2 ? null : grown(2, 'researchesExtra', 0, (level) => (level + 3) * level / share, { counts: natural!, padding: false }),
+    stars: grown(2, 'researchesExtra', 3, lent),
+    nebulas: grown(2, 'researchesExtra', 4, lent),
+  };
+}
 function readSubmerged(): Seen {
   const structures = player.buildings[2];
   const [, , , , more, moreLakes, moreSeas] = player.researches[2]!;
@@ -129,6 +160,7 @@ function readSubmerged(): Seen {
   // Inside the Void, as in the original's own descriptions.
   const weaker = player.challenges.active === 0 && player.toggles.supervoid;
   const drops = structures[1].current.toNumber();
+  const { vacuum } = player.inflation;
   // Before the first Puddle, the whole level of Rain Clouds works.
   const raining = structures[2].true < 1 ? player.researchesExtra[2]![1]! : global.vaporizationInfo.S2Extra1;
   const facts = {
@@ -137,11 +169,12 @@ function readSubmerged(): Seen {
     vaporization: player.upgrades[2]![2] === 1,
     seen: ([1, 2, 3, 4, 5] as const).map((i) => structures[i].trueTotal.moreThan(0)),
     tsunami: player.strangeness[2]![2]! >= 3,
-    items: items(2),
+    vacuum: vacuum ? readOceans() : null,
+    items: vacuum ? [...items(2), upgradeAutomatization(2)] : items(2),
     numbers: {
       moles: format(weaker ? 2 : 3),
       puddles: format(weaker ? 1.6 : 2),
-      drop: format(1.04),
+      drop: format(vacuum ? 1.02 : 1.04),
       spread: format(calculateEffects.S2Upgrade1(), { padding: true }),
       tension: grown(2, 'researches', 2, (level) => calculateEffects.S2Upgrade3(calculateEffects.S2Upgrade3_power(level))),
       stress: grown(2, 'researches', 3, (level) => calculateEffects.S2Upgrade4(calculateEffects.S2Upgrade4_power(level))),

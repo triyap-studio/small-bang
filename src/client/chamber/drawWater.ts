@@ -161,6 +161,51 @@ function drawHollow(on: Screen, water: Water, i: number, ground: Point[], { widt
   on.globalAlpha = 1;
 }
 
+/** Oceans: a sea beyond the valley, behind its ground. */
+function drawOcean(on: Screen, water: Water, ground: Point[], { width, height }: Size): void {
+  if (water.ocean < 0.02) return;
+  const top = (0.66 - 0.17 * water.ocean) * height;
+  const time = water.calm ? 0 : water.time;
+  const unit = scale({ width, height });
+  const light = on.createLinearGradient(0, top, 0, height * 0.72);
+  light.addColorStop(0, '#22607c');
+  light.addColorStop(0.2, '#153f5b');
+  light.addColorStop(1, '#0a1c2e');
+  on.save();
+  on.globalAlpha = Math.min(1, water.ocean * 5);
+  on.beginPath();
+  line(on, [[0, top], [width, top], ...ground.toReversed()]);
+  on.closePath();
+  on.fillStyle = light;
+  on.fill();
+  on.clip();
+  on.strokeStyle = '#c9f3fb';
+  // Waves, longer as they come closer.
+  for (let row = 0; row < 7; row++) {
+    const y = top + (3 + row * row * 2.2 + row * 3) * unit;
+    on.globalAlpha = 0.26 - row * 0.025;
+    on.lineWidth = (0.8 + row * 0.18) * unit;
+    on.beginPath();
+    for (let j = 0; j < 9; j++) {
+      const x = ((j * 0.1237 + row * 0.29 + time * (0.004 + row * 0.002) * (row % 2 ? 1 : -1)) % 1 + 1) % 1 * (width + 80) - 60;
+      const bob = Math.sin(time * 1.2 + j * 2 + row) * unit;
+      on.moveTo(x, y + bob);
+      on.lineTo(x + (16 + row * 7 + j % 3 * 9) * unit, y + bob);
+    }
+    on.stroke();
+  }
+  on.restore();
+  const age = water.time - water.rolled;
+  on.strokeStyle = age < SWELL_LASTS ? AMBER : FOAM;
+  on.globalAlpha = age < SWELL_LASTS ? 1 - age / SWELL_LASTS * 0.5 : 0.5;
+  on.lineWidth = age < SWELL_LASTS ? 2.2 : 1;
+  on.beginPath();
+  on.moveTo(0, top);
+  on.lineTo(width, top);
+  on.stroke();
+  on.globalAlpha = 1;
+}
+
 /** Water running along the ground, where it is dry. */
 function drawStreams(on: Screen, water: Water, { stream, river }: WaterReading, ground: Point[], { width, height }: Size): void {
   if (!stream && !river) return;
@@ -274,6 +319,7 @@ export function drawWater(screen: Screen, backdrop: Screen, water: Water, now: W
   const { ground } = still;
   screen.globalAlpha = 1;
   screen.drawImage(backdrop.canvas, 0, 0, size.width, size.height);
+  drawOcean(screen, water, ground, size);
   drawClouds(screen, water, size);
   HOLLOWS.forEach((_, i) => drawHollow(screen, water, i, ground, size));
   drawStreams(screen, water, now, ground, size);
