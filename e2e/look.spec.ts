@@ -4,10 +4,10 @@ import { decode, encode, press, ready } from './helpers.ts';
 
 const TABS = ['stage', 'upgrade', 'strangeness', 'inflation', 'settings'];
 
-/** The narrowest screen, with the scenes of all six stages, and of the first four in true vacuum, then with the save that shows every tab. */
+/** The narrowest screen, with the scenes of all six stages, then in true vacuum, then with the save that shows every tab. */
 test('everything reads well on a phone', async ({ browser }) => {
   // Each in its own browser: they would share their saves.
-  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum3', 'vacuum4', 'vacuum'].map(async (save) => {
+  await Promise.all(['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'vacuum1', 'vacuum2', 'vacuum3', 'vacuum4', 'vacuum5', 'vacuum'].map(async (save) => {
     const context = await browser.newContext();
     await look(await context.newPage(), save);
     await context.close();
@@ -21,9 +21,10 @@ async function look(page: Page, name: string): Promise<void> {
   // Something has to be for sale.
   if (name !== 'vacuum') save.researches[Number(name.at(-1))][1] = 0;
   if (/^vacuum\d/.test(name)) { save.stage.active = Number(name.at(-1)); save.researchesExtra[1][2] = 2; }
+  if (name === 'vacuum5') { save.stage.current = 5; save.strangeness[5][3] = 1; }
   if (name === 'vacuum2') save.buildings[2][1].current = '1e20';
   if (name.endsWith('4')) save.collapse.mass = 1;
-  if (name === 'stage5') save.buildings[4][0].current = '1e60';
+  if (name.endsWith('5')) save.buildings[4][0].current = '1e60';
   await page.addInitScript((text) => localStorage.setItem('fundamentalSave', text), encode(save));
   await page.goto('/?noOffline');
   await ready(page);
@@ -31,6 +32,8 @@ async function look(page: Page, name: string): Promise<void> {
   await page.evaluate(() => document.getElementById('notifications')!.replaceChildren());
   if (name !== 'vacuum') {
     await expect(page.locator('#chamber')).toBeVisible();
+    // The game moves to another stage when this one is not open in the save.
+    await expect(page.locator('html')).toHaveClass([/^(?!.*(valley|disc|stars|deep|abyss))/, /valley/, /disc/, /stars/, /deep/, /abyss/][Number(name.at(-1)) - 1]!);
     expect(await page.evaluate((ids) => ids.filter((id) => {
       const button = document.getElementById(id)!;
       // Not unlocked in this save.

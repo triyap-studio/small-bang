@@ -35,12 +35,10 @@ export interface Chamber {
   charge(): number | null;
 }
 
-/** The stages that have a scene, then those that have one in true vacuum so far. */
 type Staged = 1 | 2 | 3 | 4 | 5 | 6;
-const IN_VACUUM: readonly number[] = [1, 2, 3, 4, 6];
 const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return (player.inflation.vacuum ? IN_VACUUM.includes(active) : active >= 1) ? active as Staged : null;
+  return active >= 1 ? active as Staged : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
