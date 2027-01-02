@@ -3,7 +3,7 @@
 export type Kind = 'upgrades' | 'elements' | 'researchesExtra' | 'researches' | 'researchesAuto' | 'ASR';
 /** What an upgrade improves. */
 export type Affects = 'preon' | 'particle' | 'atom' | 'molecule' | 'discharge' | 'drop' | 'puddle' | 'pond' | 'lake' | 'sea' | 'ocean' | 'clouds' | 'dust' | 'planetesimal' | 'protoplanet' | 'satellite' | 'subsatellite' | 'rank'
-  | 'brown' | 'sequence' | 'supergiant' | 'hypergiant' | 'stars' | 'mass' | 'giant' | 'neutron' | 'hole'
+  | 'brown' | 'sequence' | 'supergiant' | 'hypergiant' | 'stars' | 'mass' | 'giant' | 'neutron' | 'hole' | 'quasi'
   | 'nebula' | 'cluster' | 'galaxy' | 'merge' | 'universe' | 'planet' | 'nucleation' | 'beyond' | 'all';
 /** One thing to buy, as the game knows it. */
 export interface Item {

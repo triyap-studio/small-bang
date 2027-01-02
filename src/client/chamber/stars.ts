@@ -5,7 +5,7 @@ import { NARROW, scale, size10, type Point, type Size } from './world.ts';
 
 /** What the sky knows of the game. */
 export interface StarReading {
-  /** Brown dwarfs, Main sequence, Red supergiants, Blue hypergiants. */
+  /** Brown dwarfs, Main sequence, Red supergiants, Blue hypergiants, and Quasi-stars in true vacuum. */
   made: number[];
   /** Red giants, Neutron stars, Black holes. */
   remnants: number[];
@@ -15,8 +15,8 @@ export interface StarReading {
   /** Red giants are White dwarfs now. */
   white: boolean;
 }
-/** 0 to 3: stars, as in `made`. 4 to 6: remnants. */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+/** 0 to 3: stars, as in `made`. 4 to 6: remnants. 7: Quasi-stars, the last ones in `made`. */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 /** `x` and `y`: parts of the picture. `seen` and `hot` go from 0 to 1, and `falls` too once it is over 0. */
 export interface Star { kind: Kind; index: number; x: number; y: number; r: number; seen: number; hot: number; leaves: boolean; falls: number }
 /** `done` goes from 0 to 1. */
@@ -24,11 +24,15 @@ export interface Ring { x: number; y: number; r: number; done: number }
 /** A grain of Stardust on its way from `from` to the counter. */
 export interface Mote { from: Point; bend: number; done: number }
 
-const KINDS = [0, 1, 2, 3, 4, 5, 6] as const;
-const MOST = [44, 22, 6, 4, 6, 5, 3] as const;
-const MOST_NARROW = [26, 13, 4, 3, 4, 3, 2] as const;
+const KINDS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+const QUASI = 7;
+const isStar = (kind: Kind): boolean => kind < 4 || kind === QUASI;
+/** Which of `made` it is. */
+const kindOf = (made: number): Kind => (made === 4 ? QUASI : made) as Kind;
+const MOST = [44, 22, 6, 4, 6, 5, 3, 3] as const;
+const MOST_NARROW = [26, 13, 4, 3, 4, 3, 2, 2] as const;
 /** In pixels of the widest scene: the smallest, and how much more the largest has. */
-const SIZES = [[2.2, 1.4], [4, 2.4], [14, 6], [10, 3], [8, 2.5], [3, 0.8], [9, 4]] as const;
+const SIZES = [[2.2, 1.4], [4, 2.4], [14, 6], [10, 3], [8, 2.5], [3, 0.8], [9, 4], [20, 5]] as const;
 const MOST_MOTES = 40;
 const MOST_RINGS = 12;
 /** Grains a second. */
@@ -50,7 +54,7 @@ export function shown(count: number, kind: Kind, narrow: boolean): number {
   return Math.min(most, count > few ? Math.floor(few + (kind < 2 ? 14 : 3) * (size10(count) - size10(few))) : Math.max(0, Math.floor(count) || 0));
 }
 /** Where each kind starts in the same row of places, so that no two share one. */
-const FIRST = [0, 44, 66, 72, 76, 82, 87] as const;
+const FIRST = [0, 44, 66, 72, 76, 82, 87, 90] as const;
 /** Spread out, always the same, under the numbers and Collapse. */
 export function spot(kind: Kind, index: number): Point {
   const at = index + 1 + FIRST[kind];
@@ -97,8 +101,8 @@ export class Stars {
     this.time += seconds;
 
     const gained = now.mass > before.mass || now.remnants.some((count, i) => count > before.remnants[i]!);
-    if (now.made.some((made, i) => made < before.made[i]!)) { if (gained) this.#collapse(); }
-    else now.made.forEach((made, i) => { if (made > before.made[i]!) this.#made(made, i as Kind); });
+    if (now.made.some((made, i) => made < (before.made[i] ?? 0))) { if (gained) this.#collapse(); }
+    else now.made.forEach((made, i) => { if (made > (before.made[i] ?? 0)) this.#made(made, kindOf(i)); });
     if (boosted) this.#boost(boosted);
 
     // What remains appears once the stars are gone.
@@ -114,7 +118,7 @@ export class Stars {
   /** As many as the game says. */
   #populate(now: StarReading, settled: boolean): void {
     for (const kind of KINDS) {
-      const count = shown(kind < 4 ? now.made[kind]! : now.remnants[kind - 4]!, kind, this.#narrow);
+      const count = shown(kind === QUASI ? now.made[4] ?? 0 : kind < 4 ? now.made[kind]! : now.remnants[kind - 4]!, kind, this.#narrow);
       const there = this.stars.filter((star) => star.kind === kind && !star.leaves && !star.falls);
       for (const star of there) if (star.index >= count) star.leaves = true;
       const taken = new Set(there.map(({ index }) => index));
@@ -138,15 +142,15 @@ export class Stars {
   }
 
   #boost(affects: Affects): void {
-    const kind = (['brown', 'sequence', 'supergiant', 'hypergiant', 'giant', 'neutron', 'hole'] as Affects[]).indexOf(affects);
-    for (const star of this.stars) if (star.kind === kind || ((affects === 'stars' || affects === 'all') && star.kind < 4 && star.index < 6)) star.hot = Math.max(star.hot, 0.9);
+    const kind = (['brown', 'sequence', 'supergiant', 'hypergiant', 'giant', 'neutron', 'hole', 'quasi'] as Affects[]).indexOf(affects);
+    for (const star of this.stars) if (star.kind === kind || ((affects === 'stars' || affects === 'all') && isStar(star.kind) && star.index < 6)) star.hot = Math.max(star.hot, 0.9);
   }
 
   /** Every star falls in on itself. Never twice in a second. */
   #collapse(): void {
     const again = this.time - this.#collapsed < APART;
     for (const star of this.stars) {
-      if (star.kind > 3) continue;
+      if (!isStar(star.kind)) continue;
       if (this.calm || again) star.leaves = true;
       else star.falls = Math.max(star.falls, 0.001);
     }
@@ -154,7 +158,7 @@ export class Stars {
   }
 
   #leave({ width, height }: Size): void {
-    const lit = this.stars.filter(({ kind, falls }) => kind < 4 && !falls);
+    const lit = this.stars.filter(({ kind, falls }) => isStar(kind) && !falls);
     const from = lit[Math.floor(this.#random() * lit.length)];
     if (from && this.motes.length < MOST_MOTES) this.motes.push({ from: [from.x * width, from.y * height], bend: this.#random() - 0.5, done: 0 });
   }

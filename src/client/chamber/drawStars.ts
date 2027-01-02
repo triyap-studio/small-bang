@@ -52,14 +52,16 @@ function drawNebula(on: Screen, { width, height }: Size): void {
 
 /** Each kind once, as a picture: `BOX` radii wide. Drawing its light again for each star would be slow. */
 const BOX = 8;
-const COLOURS: Record<0 | 1 | 2 | 3 | 4 | 7, readonly [core: string, edge: string, light: string, glow: number]> = {
+const COLOURS: Record<0 | 1 | 2 | 3 | 4 | 7 | 8, readonly [core: string, edge: string, light: string, glow: number]> = {
   0: ['#e0906a', '#8f4430', '#b4553a', 0.35],
   1: ['#fff8dc', '#ffd873', '#ffc24d', 0.6],
   2: ['#ffb58a', '#c8432c', '#d9492f', 0.45],
   3: ['#ffffff', '#9fd0ff', '#5fa4ff', 0.75],
   4: ['#f0a080', '#a83a2c', '#b8402f', 0.3],
+  // A Quasi-star: so large that its light is a thin veil.
+  7: ['#ffb07a', '#b5402c', '#e0603a', 0.5],
   // A White dwarf.
-  7: ['#ffffff', '#dff3ff', '#bfe4ff', 0.6],
+  8: ['#ffffff', '#dff3ff', '#bfe4ff', 0.6],
 };
 const pictures = new Map<number, HTMLCanvasElement>();
 function picture(kind: keyof typeof COLOURS): HTMLCanvasElement {
@@ -96,6 +98,17 @@ function picture(kind: keyof typeof COLOURS): HTMLCanvasElement {
       on.arc((scattered(i + 3) - 0.5) * r * 1.7, (scattered(i + 40) - 0.5) * r * 1.7, r * (0.15 + scattered(i + 9) * 0.25), 0, CIRCLE);
       on.fill();
     }
+  }
+  // What holds a Quasi-star up is the hole inside it, seen through the gas.
+  if (kind === 7) {
+    const heart = on.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 0.8);
+    for (const [at, colour] of [[0, '#fffbe8'], [0.3, '#ffe9b0'], [0.6, '#ffc07a88'], [1, '#ffc07a00']] as const) heart.addColorStop(at, colour);
+    on.fillStyle = heart;
+    on.fillRect(-r, -r, r * 2, r * 2);
+    on.fillStyle = '#0a0406';
+    on.beginPath();
+    on.arc(0, 0, r * 0.17, 0, CIRCLE);
+    on.fill();
   }
   pictures.set(kind, canvas);
   return canvas;
@@ -191,7 +204,7 @@ function drawStar(on: Screen, star: Star, { white }: StarReading, time: number, 
         on.stroke();
       }
     }
-    on.drawImage(picture(dwarf ? 7 : kind as Exclude<Kind, 5 | 6>), -round * BOX / 2, -round * BOX / 2, round * BOX, round * BOX);
+    on.drawImage(picture(dwarf ? 8 : kind as Exclude<Kind, 5 | 6>), -round * BOX / 2, -round * BOX / 2, round * BOX, round * BOX);
     if (kind === 3) spikes(on, r, 2.9, '#cfe6ffaa', 0);
     if (kind === 1 && index % 4 === 0) spikes(on, r, 2.6, '#ffe9b088', Math.PI / 4);
   }

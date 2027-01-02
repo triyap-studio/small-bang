@@ -9,8 +9,8 @@
     preon: ['building1'], particle: ['building1'], atom: ['building2'], molecule: ['building3'], discharge: ['reset0Main'],
     drop: ['building1'], puddle: ['building2'], pond: ['building3'], lake: ['building4'], sea: ['building5'], ocean: ['building6'], clouds: ['reset0Main'],
     dust: ['building1'], planetesimal: ['building2'], protoplanet: ['building3'], satellite: ['building4'], subsatellite: ['building5'], rank: ['reset0Main'],
-    brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4'],
-    mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'],
+    brown: ['building1'], sequence: ['building2'], supergiant: ['building3'], hypergiant: ['building4'], stars: ['building1', 'building2', 'building3', 'building4', 'building5'],
+    mass: ['reset0Main'], giant: ['special1'], neutron: ['special2'], hole: ['special3'], quasi: ['building5'],
     nebula: ['building1'], cluster: ['building2'], galaxy: ['building3'], merge: ['reset0Main'],
     universe: ['verse0'], planet: ['building1'], nucleation: ['reset0Main'], beyond: [],
     all: ['building1', 'building2', 'building3', 'building4', 'building5', 'building6'],
@@ -135,6 +135,8 @@
       <circle class="cold water" cx="12" cy="12" r="3" /><path class="cold" d="m14 10 6-7M14.5 11l7-5M10 14l-6 7M9.5 13l-7 5" />
     {:else if affects === 'hole'}
       <circle class="bone" cx="12" cy="12" r="4.5" /><path class="hot" d="M7.5 11C3 12 1 14 2 15.5c2 2 18-1 20-5C23 8.5 20 8.5 16.5 10" />
+    {:else if affects === 'quasi'}
+      <circle class="hot" cx="12" cy="12" r="9.5" /><circle class="bone" cx="12" cy="12" r="4.5" /><circle class="full" cx="12" cy="12" r="1.8" />
     {:else if affects === 'nebula'}
       <path class="hot" d="M7 17a4 4 0 0 1-1-7.8A5.5 5.5 0 0 1 16.5 8 4.5 4.5 0 0 1 17 17z" /><path class="bone" d="M9 12h.1M13 10h.1M15 14h.1M11 15h.1M4 4h.1M20 20h.1" />
     {:else if affects === 'cluster'}

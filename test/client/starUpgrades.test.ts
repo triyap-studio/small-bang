@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { starHint, starLines, starTitles, type StarFacts } from '../../src/client/chamber/starUpgrades.ts';
+import { starHint, starLines, starTitles, type StarFacts, type StarsInVacuum } from '../../src/client/chamber/starUpgrades.ts';
 import { arrange, owned, type Item } from '../../src/client/chamber/upgrades.ts';
 
 const COUNTS = { upgrades: [1e2, 1e3, 1e10, 1e54, 1e140], researches: [1e3, 5e4, 1e8, 1e11, 1e28], researchesExtra: [4e4, 2e9, 1e50] } as const;
@@ -16,7 +16,7 @@ function facts({ levels = {}, closed = [], waiting = [], elements = 0, ...over }
     return { ...item, name: id, level: levels[id] ?? (waiting.includes(id) ? 1 : 0), open, waits: waiting.includes(id) };
   });
   return {
-    dust: 0, max: false, loses: true, remnants: [false, false, false], opened: 0, nucleosynthesis: false, heaviest: 0, needs: {}, items,
+    dust: 0, max: false, loses: true, remnants: [false, false, false], opened: 0, nucleosynthesis: false, heaviest: 0, needs: {}, vacuum: null, items,
     numbers: { planets: ['1.00', '1.40'], each: ['1', '1.01'], burst: ['1.00', '2.10'], transfer: '1.2', nova: '0.23', carbon: '1.5', chromium: '1.70', beryllium: '1.4', auto: 'Brown dwarfs' },
     ...over,
   };
@@ -101,4 +101,37 @@ test('the groups, and what a Collapse takes back', () => {
   expect(titles({ loses: false })).toEqual(['Upgrades', 'Special researches', 'Researches', 'Automation']);
   expect(starHint(facts())).toContain('Collapse');
   expect(starHint(facts({ loses: false }))).not.toContain('Collapse');
+});
+
+describe('in true vacuum', () => {
+  const vacuum: StarsInVacuum = { capture: false, inner: false, quark: false, white: false, automatic: false, intergalactic: false, spared: false, holes: '3.20' };
+  const all: StarsInVacuum = { ...vacuum, capture: true, inner: true, quark: true, white: true, automatic: true, intergalactic: true };
+  const extra: Item[] = ([['upgrades', 5], ['researches', 5], ['researchesExtra', 3], ['researchesExtra', 4], ['researchesAuto', 0]] as const)
+    .map(([kind, index]) => ({ kind, index, name: 'x', level: 0, max: 1, cost: 1, scaling: 0, open: true }));
+  const shown = (one: StarsInVacuum) => { const base = facts({ ...LATE, vacuum: one }); return starLines({ ...base, items: [...base.items, ...extra] }); };
+  const line = (id: string, one: StarsInVacuum) => shown(one).find((each) => each.id === id)!;
+
+  test('what only it has comes when the game shows it', () => {
+    for (const { kind, index } of extra) {
+      const id = `${kind}${index}`;
+      expect(line(id, vacuum), id).toBeUndefined();
+      expect(line(id, all), id).toBeDefined();
+    }
+  });
+  test('stars raise the limit of Solar mass, which they no longer make', () => {
+    const mass = shown(all).filter(({ affects, id }) => affects === 'mass' && !['upgrades0', 'elements21', 'elements23'].includes(id));
+    expect(mass).toHaveLength(5);
+    for (const { effect, id } of mass) expect(effect, id).toContain('limit of Solar mass');
+  });
+  test('Iron', () => {
+    expect(line('elements26', vacuum)).toMatchObject({ affects: 'quasi', detail: 'The fifth kind of star' });
+    expect(line('elements26', all).detail).toBe('And Intergalactic space');
+  });
+  test('every detail fits', () => { for (const { detail, id } of shown(all)) expect((detail ?? '').length, id).toBeLessThanOrEqual(31); });
+  test('the hint tells where Solar mass comes from, and what a Collapse resets', () => {
+    expect(starHint(facts({ vacuum }))).toMatch(/Accretion.*Collapse/);
+    expect(starHint(facts({ vacuum }))).not.toContain('Submerged');
+    expect(starHint(facts({ vacuum: { ...vacuum, spared: true } }))).toContain('not Submerged');
+    expect(starHint(facts({ vacuum, loses: false }))).not.toContain('Collapse');
+  });
 });

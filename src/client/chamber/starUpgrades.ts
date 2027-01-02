@@ -2,6 +2,20 @@
 
 import { grows, says, TITLES, write, type Item, type Line, type Pair, type Titles, type Words } from './upgrades.ts';
 
+export interface StarsInVacuum {
+  /** The game shows each of these. */
+  capture: boolean;
+  inner: boolean;
+  quark: boolean;
+  white: boolean;
+  automatic: boolean;
+  /** Iron opens Intergalactic space too. */
+  intergalactic: boolean;
+  /** Collapse no longer resets Submerged. */
+  spared: boolean;
+  /** What Black holes multiply by, already written the way the game writes it. */
+  holes: string;
+}
 export interface StarFacts {
   dust: number;
   /** "Max create" counts now. */
@@ -18,6 +32,8 @@ export interface StarFacts {
   heaviest: number;
   /** Why a line is closed, for those that are. */
   needs: Record<string, string>;
+  /** What only true vacuum has, or null outside it. */
+  vacuum: StarsInVacuum | null;
   items: Item[];
   /** Already written the way the game writes them. */
   numbers: {
@@ -92,19 +108,39 @@ const WORDS: Record<string, Words<StarFacts['numbers']>> = {
   researches4: says('hole', 'Black holes boost all stars', ({ burst }) => grows('Stars', burst)),
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto === null ? 'All four' : `Next: ${auto ?? 'still unknown'}`)),
 };
+/** What changes in true vacuum, and what is only there. Solar mass comes from Accretion there, and stars raise its limit. */
+const vacuumWords = ({ intergalactic, holes }: StarsInVacuum): typeof WORDS => ({
+  upgrades5: says('all', 'Unlocks 1 more Element', () => 'And one for each Multiverse'),
+  elements1: says('brown', 'Brown dwarfs and Puddles are 2× stronger'),
+  elements3: says('mass', 'Brown dwarfs raise the limit of Solar mass more', () => 'And the limit of Cosmic dust'),
+  elements4: says('stars', ({ beryllium }) => `All stars and Cosmic dust are ${beryllium}× stronger`),
+  elements5: says('mass', 'Brown dwarfs raise the limit of Solar mass together', () => 'And the limit of Cosmic dust'),
+  elements10: says('mass', 'The limit of Solar mass is 2× higher', () => 'And the limit of Preons'),
+  elements14: says('stars', ({ beryllium }) => `All stars and Cosmic dust are ${beryllium}× stronger`),
+  elements15: says('mass', 'All your stars raise the limit of Solar mass', () => 'And the limit of Cosmic dust'),
+  elements26: says('quasi', 'Unlocks Quasi-stars', () => (intergalactic ? 'And Intergalactic space' : 'The fifth kind of star')),
+  researchesExtra1: says('mass', 'Star system raises the limit of Solar mass', ({ transfer }) => `×${transfer}, and it is stronger`),
+  researchesExtra3: says('neutron', 'Neutron stars make stars cheaper', () => 'Star system: 1 more level'),
+  researchesExtra4: says('hole', 'Black holes speed up everything', () => `×${holes}`),
+  researches5: says('hole', 'Quasi-stars leave Black holes too', () => 'One each for every level'),
+  researchesAuto0: says('all', 'Buys special researches for you', () => 'In every Stage', { needs: 'Buy it in Accretion first' }),
+  ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto === null ? 'All five' : `Next: ${auto ?? 'still unknown'}`)),
+});
 /** Of those that come after the first ten, until Iron. */
 const AHEAD = 3;
 
 /** The game says what an Element does only once it was made. */
 export const isSecret = ({ kind, index, level }: Item, heaviest: number): boolean => kind === 'elements' && level === 0 && index > heaviest;
 
-export function starLines({ dust, max, remnants: [giant, , hole], opened, nucleosynthesis, heaviest, needs, items, numbers }: StarFacts): Line[] {
+export function starLines({ dust, max, remnants: [giant, , hole], opened, nucleosynthesis, heaviest, needs, vacuum, items, numbers }: StarFacts): Line[] {
+  const only: Record<string, boolean> = vacuum ? { upgrades5: vacuum.capture, researches5: vacuum.inner, researchesExtra3: vacuum.quark, researchesExtra4: vacuum.white, researchesAuto0: vacuum.automatic } : {};
   const open = new Map(items.map((item) => [`${item.kind}${item.index}`, item.open]));
   const shown = (id: string): boolean => {
     if (id.startsWith('elements')) {
       const index = Number(id.slice('elements'.length));
       return !!open.get(id) && (index < 11 || index > 26 || index <= Math.max(heaviest + AHEAD, 10));
     }
+    if (id in only) return only[id]!;
     switch (id) {
       case 'upgrades3': return opened >= 3;
       case 'upgrades4': return nucleosynthesis;
@@ -115,15 +151,21 @@ export function starLines({ dust, max, remnants: [giant, , hole], opened, nucleo
       default: return true;
     }
   };
-  return write(items, WORDS, numbers, { has: dust, free: false, max, multiplies: true }, shown)
+  return write(items, vacuum ? { ...WORDS, ...vacuumWords(vacuum) } : WORDS, numbers, { has: dust, free: false, max, multiplies: true }, shown)
     .map((line) => {
       if (isSecret(line, heaviest)) return { ...line, affects: 'all', effect: 'Effect not known yet', detail: line.detail === null ? null : 'Make it to find out' };
       return line.state === 'locked' && needs[line.id] ? { ...line, detail: needs[line.id]! } : line;
     });
 }
 
-export const starTitles = ({ loses }: StarFacts): Titles =>
-  ({ ...TITLES, researchesExtra: 'Special researches', researches: loses ? 'Researches, lost at each Collapse' : TITLES.researches });
-export const starHint = ({ loses }: StarFacts): string => loses
-  ? 'Upgrades cost Stardust. Collapse takes researches back, except the one for new stars. The rest stays.'
-  : 'Upgrades cost Stardust, like your stars do.';
+export const starTitles = ({ loses, vacuum }: StarFacts): Titles =>
+  ({ ...TITLES, ...(vacuum && { researchesAuto: 'For all Stages' }), researchesExtra: 'Special researches', researches: loses ? 'Researches, lost at each Collapse' : TITLES.researches });
+export function starHint({ loses, vacuum }: StarFacts): string {
+  if (vacuum) {
+    const taken = loses ? ` Collapse takes researches back, except the one for new stars, and starts the Stages before this one again${vacuum.spared ? ', but not Submerged' : ''}.` : '';
+    return `Upgrades cost Stardust. Solar mass comes from your Mass in Accretion, up to a limit.${taken}`;
+  }
+  return loses
+    ? 'Upgrades cost Stardust. Collapse takes researches back, except the one for new stars. The rest stays.'
+    : 'Upgrades cost Stardust, like your stars do.';
+}
