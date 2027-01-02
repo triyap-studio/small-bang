@@ -1,6 +1,6 @@
 /** What the list of upgrades says in Intergalactic: facts of the game in, lines out. No page and no game here. */
 
-import { grows, says, TITLES, write, type Item, type Line, type Pair, type Titles, type Words } from './upgrades.ts';
+import { says, TITLES, write, type Item, type Line, type Pair, type Titles, type Words } from './upgrades.ts';
 
 export interface GalaxyFacts {
   dust: number;
@@ -16,10 +16,8 @@ export interface GalaxyFacts {
   universes: number;
   /** They open special researches too. */
   stable: boolean;
-  /** Levels of the two researches that let Merge make Groups, then Clusters. */
-  results: [number, number];
   /** What only true vacuum has, or null outside it. */
-  vacuum: { automatic: boolean; /** Levels of Upgrade automatization. */ bought: number } | null;
+  vacuum: { automatic: boolean; /** Levels of Upgrade automatization. */ bought: number; /** Nebulas may make Quasi-stars: not always in the Void. */ quasi: boolean; /** Submerged is no longer reset with the others. */ spared: boolean } | null;
   /** Collapse no longer resets this stage. */
   bound: boolean;
   items: Item[];
@@ -30,16 +28,11 @@ export interface GalaxyFacts {
     /** What each Galaxy multiplies the two others by. */
     galaxy: Pair;
     burst: string;
-    explosion: string;
     /** What each one made multiplies its kind by. */
     swarms: Pair;
     clouds: Pair;
-    /** Galaxies in a Group, and with one more level. */
-    group: Pair;
-    /** What Groups are multiplied by. */
-    dominant: Pair;
-    /** Merges in one Stage reset. */
-    merges: string;
+    /** Galaxies in a Group. */
+    group: string;
     /** What the next level adds, or null at the last one. */
     makes: string | null;
     boosts: string | null;
@@ -49,27 +42,21 @@ export interface GalaxyFacts {
 }
 
 const each = ([now, then]: Pair): string => `×${now}${then === null ? '' : ` → ×${then}`} each`;
-/** In the order one can afford them. */
-const words = ({ results: [groups, clusters], vacuum }: Pick<GalaxyFacts, 'results' | 'vacuum'>): Record<string, Words<GalaxyFacts['numbers']>> => ({
+/** In the order one can afford them. Those that always cost more than a number holds are not here: see `isHeld`. */
+const words = ({ vacuum }: Pick<GalaxyFacts, 'vacuum'>): Record<string, Words<GalaxyFacts['numbers']>> => ({
   upgrades0: says('nebula', ({ nebulas }) => `Nebulas are ${nebulas}× stronger`),
   upgrades1: says('cluster', ({ clusters }) => `Star clusters are ${clusters}× stronger`),
   upgrades2: says('galaxy', 'Each Galaxy boosts more', ({ galaxy }) => each(galaxy), { needs: 'Needs a Galaxy first' }),
   upgrades3: says('merge', 'Unlocks Merge', () => 'Brings Galaxies together'),
   upgrades4: says('nebula', ({ burst }) => `Nebulas are ${burst}× stronger`),
   upgrades5: says('cluster', ({ burst }) => `Star clusters are ${burst}× stronger`),
-  upgrades6: says('galaxy', ({ explosion }) => `Galaxies are ${explosion}× stronger`),
   researchesExtra0: says('galaxy', 'Unlocks Galaxies', () => (vacuum ? 'Stars need no Solar mass then' : 'No more Solar mass limits'), { needs: 'Needs Gravitational bound' }),
-  researchesExtra1: says('merge', groups < 1 ? 'Merge also makes Galaxy groups' : 'Groups use Galaxies left by other Merges', ({ group }) => `${group[0]} Galaxies each`),
-  researchesExtra2: says('merge', 'Galaxy groups boost more', ({ dominant }) => grows('Groups', dominant), { after: 'researchesExtra1' }),
-  researchesExtra3: says('merge', 'One more Merge before a Stage reset', ({ merges }) => `Up to ${merges} now`),
-  researchesExtra4: says('merge', clusters < 1 ? 'Merge also makes Galaxy clusters' : 'Clusters use Galaxies left by other Merges', () => '100 Galaxies each'),
-  researchesExtra5: says('merge', 'A Galaxy group takes fewer Galaxies', ({ group: [now, then] }) => `${now}${then === null ? '' : ` → ${then}`} Galaxies each`, { after: 'researchesExtra1' }),
-  researches0: says('nebula', 'Nebulas are 2× stronger', ({ makes }) => (makes === null ? `They make all ${vacuum ? 'five' : 'four'} stars` : `Also make ${makes}`)),
+  researchesExtra1: says('merge', 'Merge also makes Galaxy groups', ({ group }) => `${group} Galaxies each`),
+  researches0: says('nebula', 'Nebulas are 2× stronger', ({ makes }) => (makes === null ? (vacuum?.quasi === false ? 'No Quasi-stars in the Void' : `They make all ${vacuum ? 'five' : 'four'} stars`) : `Also make ${makes}`)),
   researches1: says('cluster', 'Star clusters are 2× stronger', ({ boosts }) => (boosts === null ? `They boost all ${vacuum ? 'five' : 'four'} stars` : `Also boost ${boosts}`)),
   // The original describes these two the other way round. This is what they do.
   researches2: says('cluster', 'Each Star cluster you make boosts them all', ({ swarms }) => each(swarms)),
   researches3: says('nebula', 'Each Nebula you make boosts them all', ({ clouds }) => each(clouds)),
-  researches4: says('all', 'Starbursts and Globular cluster are 10× stronger', () => 'The boosts that Universes open'),
   ...(vacuum && { researchesAuto0: says('all', 'Buys special researches for you', () => 'In every Stage', { needs: `Buy it in ${vacuum.bought < 1 ? 'Submerged' : 'Accretion'} first` }) }),
   ASR0: says('all', 'Makes structures for you', ({ auto }) => (auto === null ? 'All three' : `Next: ${auto ?? 'still unknown'}`)),
 });
@@ -78,9 +65,9 @@ export function galaxyLines(facts: GalaxyFacts): Line[] {
   const { dust, max, opened: [nebulas, clusters, system], galaxies, merge, universes, vacuum, items, numbers } = facts;
   const special = facts.stable ? universes : -1;
   const shown: Record<string, boolean> = {
-    upgrades0: nebulas, upgrades1: clusters, upgrades2: galaxies, upgrades3: galaxies && merge, upgrades4: universes >= 1, upgrades5: universes >= 1, upgrades6: universes >= 4,
-    researches0: nebulas, researches1: clusters, researches2: universes >= 3, researches3: universes >= 3, researches4: universes >= 9,
-    researchesExtra0: system, researchesExtra1: special >= 2, researchesExtra2: special >= 4, researchesExtra3: special >= 4, researchesExtra4: special >= 6, researchesExtra5: special >= 8,
+    upgrades0: nebulas, upgrades1: clusters, upgrades2: galaxies, upgrades3: galaxies && merge, upgrades4: universes >= 1, upgrades5: universes >= 1,
+    researches0: nebulas, researches1: clusters, researches2: universes >= 3, researches3: universes >= 3,
+    researchesExtra0: system, researchesExtra1: special >= 2,
     researchesAuto0: vacuum?.automatic === true, ASR0: true,
   };
   return write(items, words(facts), numbers, { has: dust, free: false, max, multiplies: true }, (id) => shown[id]!);
@@ -95,12 +82,14 @@ export function galaxyTitles(facts: GalaxyFacts): Titles {
 export function galaxyHint(facts: GalaxyFacts): string {
   if (!facts.opened[0] && !facts.opened[1]) return 'Milestones of the first stages open this one.';
   if (facts.vacuum) {
-    const galaxy = facts.galaxies ? ` A new Galaxy takes them back and starts every Stage again${facts.merge ? '. Merge and special researches stay' : ''}.` : '';
-    return `Upgrades cost Stardust, from your stars.${galaxy}${facts.bound ? '' : ' In the Void, Collapse and a Rank take them back too.'}`;
+    const { spared } = facts.vacuum;
+    const galaxy = facts.galaxies ? ` A new Galaxy${facts.merge ? ' or a Merge' : ''} takes them back and starts the Stages before Abyss again${spared ? ', except Submerged' : ''}.${facts.merge ? ' Special researches and the upgrade that unlocks Merge stay.' : ''}` : '';
+    const others = facts.bound ? '' : ` In the Void, Collapse and a Rank take them back too${spared ? '' : ', and Vaporization takes the upgrades'}.`;
+    return `Upgrades cost Stardust, from your stars.${galaxy}${others}`;
   }
   switch (loss(facts)) {
     case 'Collapse': return 'Upgrades cost Stardust, from your stars. Collapse takes them back.';
-    case 'Galaxy': return `Upgrades cost Stardust. A new Galaxy takes them back, with your stars${facts.merge ? ', but not Merge' : ''}.`;
+    case 'Galaxy': return `Upgrades cost Stardust. A new Galaxy${facts.merge ? ' or a Merge' : ''} takes them back, with your stars.${facts.merge ? ' The upgrade that unlocks Merge stays.' : ''}`;
     default: return 'Upgrades cost Stardust, from your stars. Collapse does not touch them.';
   }
 }

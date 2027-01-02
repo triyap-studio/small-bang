@@ -344,11 +344,11 @@ function readIntergalactic(): Seen {
   const { milestones } = player;
   const { vacuum } = player.inflation;
   const last = vacuum ? 5 : 4;
+  const quasi = player.tree[1]![9]! >= 1 || player.challenges.active !== 0;
   // What one Galaxy multiplies by, with Quasar or without: as `stage5Cache` works it out.
   const base = (vacuum ? 2 + (player.tree[0][4]! >= 1 ? global.milestonesInfo[5]!.reward[1]! : 0) : 6) + calculateEffects.S5Upgrade2();
   // Before that, the original shows nothing Universes open.
   const open = player.progress.main >= 19 && (vacuum ? player.accretion.rank >= 7 : player.tree[1]![9]! >= 1);
-  const [, groups, , , clusters] = player.researchesExtra[5]!;
   const facts = {
     dust,
     max: isMax(),
@@ -357,8 +357,7 @@ function readIntergalactic(): Seen {
     merge: vacuum ? player.accretion.rank >= 7 : milestones[5]![1]! >= 8,
     universes: open ? player.verses[0].true[vacuum ? 0 : 1]! : -1,
     stable: player.challenges.active !== 1,
-    results: [groups!, clusters!] as [number, number],
-    vacuum: vacuum ? { automatic: isAutomatic(), bought: player.researchesAuto[0]! } : null,
+    vacuum: vacuum ? { automatic: isAutomatic(), bought: player.researchesAuto[0]!, quasi, spared: player.tree[1]![5]! >= 4 } : null,
     bound: vacuum ? player.challenges.active !== 0 : player.strangeness[5]![3]! >= 1,
     items: [...items(5), ...(vacuum ? [upgradeAutomatization(5)] : [])].filter(isHeld),
     numbers: {
@@ -366,13 +365,10 @@ function readIntergalactic(): Seen {
       clusters: format(calculateEffects.S5Upgrade1()),
       galaxy: [format(base), upgrades[2] === 1 ? null : format(base + calculateEffects.S5Upgrade2(false, 1))] as Pair,
       burst: format(1000 * 10 ** formation!),
-      explosion: format(100 * 10 ** formation!),
       swarms: grown(5, 'researches', 2, calculateEffects.S5Research2_3),
       clouds: grown(5, 'researches', 3, calculateEffects.S5Research2_3),
-      group: grown(5, 'researchesExtra', 5, (level) => 50 - calculateEffects.S5Extra5(level), { padding: false }),
-      dominant: grown(5, 'researchesExtra', 2, (level) => calculateEffects.S5Extra2(level), { counts: global.mergeInfo.S5Extra2 }),
-      merges: format(calculateEffects.mergeMaxResets()),
-      makes: makes! >= max[0]! ? null : stars[Math.min(makes! + 2, last)]!,
+      group: format(calculateEffects.groupsCost()),
+      makes: makes! >= max[0]! || (vacuum && !quasi && makes! >= 3) ? null : stars[Math.min(makes! + 2, last)]!,
       boosts: boosts! >= max[1]! ? null : stars[Math.max(last - 1 - boosts!, 1)]!,
       auto: autoKnown(auto(5)),
     },
