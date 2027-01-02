@@ -80,7 +80,7 @@ export function openChamber(): Chamber | null {
   const arrange = (): void => {
     if (!list) return;
     try {
-      // Late in the game the Elements are in that tab too, unless they have their own. In true vacuum the other stages need it.
+      // Late in the game the Elements are in that tab too, unless they have their own. In true vacuum some prices are beyond what the list holds.
       const elements = checkTab('upgrade', 'Elements') && !globalSave.toggles[1];
       root.classList.toggle('together', stageHere() !== null && !elements && !player.inflation.vacuum);
       shop.shown = isShown() && checkTab('upgrade');

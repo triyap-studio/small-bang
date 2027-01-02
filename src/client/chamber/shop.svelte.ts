@@ -250,6 +250,8 @@ function readAccretion(): Seen {
 
 /** What a number holds. Beyond it, late in the game, what is for sale stays in the original's own tab only. */
 const isHeld = ({ cost }: Item): boolean => Number.isFinite(cost);
+/** Only true vacuum goes that far, and keeps that tab. */
+const elsewhere = (dust: number): string => (player.inflation.vacuum && dust >= 1e300 ? ` What costs over ${format(1e308)} is in the Upgrade tab.` : '');
 /** The heaviest Element ever made, since the vacuum is what it is. */
 const heaviest = (): number => player.progress.element[player.inflation.vacuum ? 0 : 1]!;
 /** What Interstellar has only in true vacuum. */
@@ -329,7 +331,7 @@ function readInterstellar(): Seen {
       auto: autoKnown(auto(4)),
     },
   };
-  return { stage: 4, money: dust, has: format(stardust), currency: 'Stardust', hint: starHint(facts), titles: starTitles(facts), lines: starLines(facts) };
+  return { stage: 4, money: dust, has: format(stardust), currency: 'Stardust', hint: starHint(facts) + elsewhere(dust), titles: starTitles(facts), lines: starLines(facts) };
 }
 
 function readIntergalactic(): Seen {
@@ -375,7 +377,7 @@ function readIntergalactic(): Seen {
       auto: autoKnown(auto(5)),
     },
   };
-  return { stage: 5, money: dust, has: format(stardust), currency: 'Stardust', hint: galaxyHint(facts), titles: galaxyTitles(facts), lines: galaxyLines(facts) };
+  return { stage: 5, money: dust, has: format(stardust), currency: 'Stardust', hint: galaxyHint(facts) + elsewhere(dust), titles: galaxyTitles(facts), lines: galaxyLines(facts) };
 }
 
 /** For sale in Abyss only. Its price skips what Strangeness already gives, as `buyUpgrades` counts it. */
