@@ -7,6 +7,7 @@ import { switchTab } from '../../../Source_TS/Update.ts';
 import type { Heard } from '../lib/sound.svelte.ts';
 import Upgrades from '../ui/Upgrades.svelte';
 import { openBubbles } from './bubbles.ts';
+import { openDark } from './dark.ts';
 import { openDisc } from './disc.ts';
 import { openField } from './field.ts';
 import type { Scene } from './scene.ts';
@@ -34,11 +35,11 @@ export interface Chamber {
   charge(): number | null;
 }
 
-/** The stages that have a scene, outside true vacuum. */
-type Staged = 1 | 2 | 3 | 4 | 5;
+/** The stages that have a scene. In true vacuum only Abyss: the others work on one another there. */
+type Staged = 1 | 2 | 3 | 4 | 5 | 6;
 const stageHere = (): Staged | null => {
   const { active } = player.stage;
-  return !player.inflation.vacuum && active >= 1 && active <= 5 ? active as Staged : null;
+  return active === 6 || (!player.inflation.vacuum && active >= 1) ? active as Staged : null;
 };
 const isShown = (): boolean => stageHere() !== null && global.tabs.current === 'stage' && global.tabs.stage.current === 'Structures';
 const isStopped = (): boolean => global.paused || global.offline.active;
@@ -47,9 +48,9 @@ const isStopped = (): boolean => global.paused || global.offline.active;
 export function openChamber(): Chamber | null {
   const canvas = document.createElement('canvas');
   // The screen, then what each scene keeps from one picture to the next.
-  const contexts = [canvas, ...[1, 2, 3, 4, 5].map(() => document.createElement('canvas'))].map((each) => each.getContext('2d'));
-  const [screen, trails, valley, space, nebula, field] = contexts;
-  if (!screen || !trails || !valley || !space || !nebula || !field) return null;
+  const contexts = [canvas, ...[1, 2, 3, 4, 5, 6].map(() => document.createElement('canvas'))].map((each) => each.getContext('2d'));
+  const [screen, trails, valley, space, nebula, field, abyss] = contexts;
+  if (!screen || !trails || !valley || !space || !nebula || !field || !abyss) return null;
 
   // All of it is said elsewhere on the page, for those who cannot see it.
   const section = document.createElement('section');
@@ -59,7 +60,7 @@ export function openChamber(): Chamber | null {
   document.getElementById('stageSubtabStructures')!.prepend(section);
 
   const root = document.documentElement;
-  const scenes: Record<Staged, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, valley, section), 3: openDisc(screen, space, section), 4: openSky(screen, nebula, section), 5: openField(screen, field, section) };
+  const scenes: Record<Staged, Scene> = { 1: openBubbles(screen, trails, section), 2: openValley(screen, valley, section), 3: openDisc(screen, space, section), 4: openSky(screen, nebula, section), 5: openField(screen, field, section), 6: openDark(screen, abyss, section) };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = (): void => { for (const scene of Object.values(scenes)) scene.calm = still.matches; };
   calm();
@@ -80,9 +81,9 @@ export function openChamber(): Chamber | null {
   const arrange = (): void => {
     if (!list) return;
     try {
-      // Late in the game the Elements are in that tab too, unless they have their own.
+      // Late in the game the Elements are in that tab too, unless they have their own. In true vacuum the other stages need it.
       const elements = checkTab('upgrade', 'Elements') && !globalSave.toggles[1];
-      root.classList.toggle('together', stageHere() !== null && !elements);
+      root.classList.toggle('together', stageHere() !== null && !elements && !player.inflation.vacuum);
       shop.shown = isShown() && checkTab('upgrade');
       if (shop.shown) shop.update();
       const beside = shop.shown && fitsBeside(innerWidth, parseFloat(getComputedStyle(root).fontSize));
@@ -105,7 +106,7 @@ export function openChamber(): Chamber | null {
     if (!width || (width === size.width && height === size.height)) return;
     Object.assign(size, { width, height });
     const sharp = Math.min(devicePixelRatio || 1, SHARPEST);
-    for (const context of [screen, trails, valley, space, nebula, field]) {
+    for (const context of [screen, trails, valley, space, nebula, field, abyss]) {
       context.canvas.width = Math.round(width * sharp);
       context.canvas.height = Math.round(height * sharp);
       context.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -117,7 +118,7 @@ export function openChamber(): Chamber | null {
     broken = true;
     cancelAnimationFrame(frame);
     resized.disconnect();
-    root.classList.remove('chamber', 'valley', 'disc', 'stars', 'deep', 'chamberDischarge');
+    root.classList.remove('chamber', 'valley', 'disc', 'stars', 'deep', 'abyss', 'chamberDischarge');
     withoutList();
     for (const each of Object.values(scenes)) each.remove();
     section.remove();
@@ -161,6 +162,7 @@ export function openChamber(): Chamber | null {
       root.classList.toggle('disc', shown && stageHere() === 3);
       root.classList.toggle('stars', shown && stageHere() === 4);
       root.classList.toggle('deep', shown && stageHere() === 5);
+      root.classList.toggle('abyss', shown && stageHere() === 6);
       arrange();
       if (bridge.hides(global.tabs.current)) return switchTab('stage');
       if (shown && !frame) frame = requestAnimationFrame(show);

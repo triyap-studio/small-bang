@@ -3,7 +3,7 @@
 #chamber, .gauge { display: none !important; }
 html.chamber #chamber { display: block !important; }
 html.chamber .gauge { display: flex !important; }
-html:is(.valley, .disc, .stars, .deep) .ofBubbles, html:not(.valley) .ofValley, html:not(.disc) .ofDisc, html:not(.stars) .ofSky, html:not(.deep) .ofField { display: none !important; }
+html:is(.valley, .disc, .stars, .deep, .abyss) .ofBubbles, html:not(.valley) .ofValley, html:not(.disc) .ofDisc, html:not(.stars) .ofSky, html:not(.deep) .ofField, html:not(.abyss) .ofDark { display: none !important; }
 
 html.chamber #stageSubtabStructures {
   position: relative;
@@ -21,9 +21,9 @@ html.chamber #chamber > p { text-shadow: 0 0 6px #070b12, 0 0 3px #070b12; posit
 html.chamber #chamber b, html.chamber .gauge b { color: #e9e4d4; }
 html.chamber #chamber b { display: block; font-size: 2.3rem; line-height: 1; letter-spacing: -0.02em; font-weight: 700; font-variant-numeric: tabular-nums; }
 html.chamber #chamber p > span { color: #98a2b0; font-size: 0.9rem; }
-html:is(.valley, .disc, .stars, .deep) #chamber p > span { display: block; }
-html:is(.valley, .disc, .stars, .deep) #chamber i { font-style: normal; }
-html:is(.valley, .disc, .stars, .deep) #chamber [hidden] { display: none; }
+html:is(.valley, .disc, .stars, .deep, .abyss) #chamber p > span { display: block; }
+html:is(.valley, .disc, .stars, .deep, .abyss) #chamber i { font-style: normal; }
+html:is(.valley, .disc, .stars, .deep, .abyss) #chamber [hidden] { display: none; }
 
 /* Discharge, over the chamber. */
 html.chamber #resets { display: contents; }
@@ -108,13 +108,23 @@ html.deep :is(#building2, #building3) .hasTitle > span { font-size: 0.86rem; }
 html.deep :is(#building2, #building3) .hasTitle > span::before { content: "Blue hypergiants ×"; color: #98a2b0; }
 html.deep #building3 .hasTitle > span::before { content: "Nebulas and clusters ×"; }
 html.deep #mergeSwap { min-width: 44px; height: auto; min-height: 44px; }
+/* Abyss: what delays the softcap says so; Universes name themselves like the others. */
+html.abyss #buildings > .buyBuilding { flex-basis: 40%; }
+html.abyss #building1 .hasTitle { font-size: 0; }
+html.abyss #building1 .hasTitle > span:first-child { display: none; }
+html.abyss #building1 .hasTitle > span { font-size: 0.86rem; }
+html.abyss #building1 .hasTitle > span::before { content: "Softcap later ×"; color: #98a2b0; }
+html.abyss :is(#verse0, #verse1) > div > p:first-of-type::before { display: block; font-size: 0.95rem; content: "Universes"; }
+html.abyss #verse1 > div > p:first-of-type::before { content: "Multiverses"; }
+html.abyss #verse0 > div > p:first-of-type > span.whiteText { display: inline; }
 html.chamber #buildingToggles { flex: 1 0 100%; margin-top: 10px; }
 
 /* The rest, under it. */
-:where(html.chamber #stageSubtabStructures) > * { grid-column: 1 / -1; grid-row: 8; }
-html.chamber #stageInfo { grid-area: 6 / 1 / auto / -1; margin-top: 1.1rem; }
-html.chamber #timeInfo { grid-area: 7 / 1 / auto / -1; margin-top: 1.1rem; }
-html.chamber #resets > #reset1Main { grid-area: 5 / 1 / auto / -1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
+:where(html.chamber #stageSubtabStructures) > * { grid-column: 1 / -1; grid-row: 9; }
+html.chamber #stageInfo { grid-area: 7 / 1 / auto / -1; margin-top: 1.1rem; }
+html.chamber #timeInfo { grid-area: 8 / 1 / auto / -1; margin-top: 1.1rem; }
+html.chamber #resets > :is(#reset1Main, #reset2Main) { grid-area: 5 / 1 / auto / -1; margin-top: 1.1rem; width: min(100%, 24rem); box-sizing: border-box; border-radius: 10px; }
+html.chamber #resets > #reset2Main { grid-row: 6; }
 
 /* The upgrades: beside the chamber and its structures, or in their place under a switch. Their own tab has no button then. */
 html.together #upgradeTabBtn { display: none !important; }
@@ -132,10 +142,10 @@ html.upgrades #footer #shortcuts button { flex: 0 0 auto; width: auto; }
 html.chamber .hit { box-shadow: inset 0 0 0 2px #7fd6e8; }
 
 /* Already in the chamber, energy once Discharge is there. Still there for screen readers. */
-html.chamber #footerStat1, html.chamber.chamberDischarge #footerStat2, html.valley :is(#footerStat2, #footerStat3), html.stars #footerStat2, html.deep :is(#footerStat2, #footerStat3) { position: absolute; clip-path: circle(0); pointer-events: none; height: 0; width: 0; }
+html.chamber #footerStat1, html.chamber.chamberDischarge #footerStat2, html.valley :is(#footerStat2, #footerStat3), html.stars #footerStat2, html:is(.deep, .abyss) :is(#footerStat2, #footerStat3) { position: absolute; clip-path: circle(0); pointer-events: none; height: 0; width: 0; }
 
 @container (max-width: 32rem) {
-  html:is(.valley, .disc, .stars, .deep) #buildings > .buyBuilding { flex-basis: 100%; }
+  html:is(.valley, .disc, .stars, .deep, .abyss) #buildings > .buyBuilding { flex-basis: 100%; }
 }
 @container (min-width: 19rem) and (max-width: 32rem) {
   html.chamber .buyBuilding {
